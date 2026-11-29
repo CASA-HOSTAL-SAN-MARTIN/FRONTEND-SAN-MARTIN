@@ -449,6 +449,12 @@ textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 
 .payment-status-badge.status-pendiente { background: #fef9c3; color: #854d0e; }
 .payment-status-badge.status-verificado { background: #dcfce7; color: #15803d; }
 .payment-status-badge.status-rechazado { background: #fee2e2; color: #b91c1c; }
+.payment-status-badge.status-girada { background: #dbeafe; color: #1d4ed8; }
+.payment-status-badge.status-conciliada { background: #dcfce7; color: #15803d; }
+.beca-mora-badge { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #ecfdf5; color: #047857; }
+.beca-timeline { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.beca-timeline li { padding: 10px 12px; border-left: 3px solid #2563eb; border-radius: 8px; background: #f8fafc; font-size: 0.85rem; }
+.beca-timeline li .detail-label { margin-bottom: 4px; }
 .view-receipt-link { border: 0; background: transparent; color: #1d4ed8; font-size: 0.82rem; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
 .payment-table-actions { display: flex; align-items: center; gap: 6px; }
 .action-btn-detail { border: 1px solid #cbd5e1; background: white; color: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }

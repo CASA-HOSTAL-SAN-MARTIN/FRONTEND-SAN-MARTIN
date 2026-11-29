@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
+import { BecasPage } from './pages/BecasPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './auth/ProtectedRoute';
@@ -104,6 +105,15 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MainLayout><EstadoCuentaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          {/* Nueva ruta integrada desde Feature/issue-10 */}
+          <Route
+            path="/becas"
+            element={
+              <ProtectedRoute roles={roleAccess.becas}>
+                <MainLayout><BecasPage /></MainLayout>
               </ProtectedRoute>
             }
           />

@@ -50,6 +50,7 @@ export type Asignacion = {
 
 export * from './aspirantes';
 export * from './auth';
+export * from './becas';
 export * from './convivencia';
 export * from './contratos';
 export * from './estado-cuenta';
