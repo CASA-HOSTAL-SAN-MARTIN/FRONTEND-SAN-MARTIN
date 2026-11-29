@@ -1342,6 +1342,34 @@ html { scroll-behavior: smooth; }
 .application-back { width: fit-content; border: 1px solid #ffffff60; border-radius: 24px; padding: 9px 14px; color: #183b2d; background: #f7f4e8e8; font-size: 12px; font-weight: 700; text-decoration: none; }
 .application-back:hover { background: #fff; }
 .application-panel { display: flex; min-width: 0; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding: 14px clamp(24px, 4vw, 64px); background: radial-gradient(ellipse at 100% 0%, #e8edda 0, transparent 34%), #f6f5ed; }
+
+/* Convivencia e incidentes (Issue 15) */
+.convivencia-page { max-width: 1240px; }
+.convivencia-form { display: block; }
+.convivencia-submit-bar { display: flex; justify-content: flex-end; }
+.convivencia-submit-bar .primary-button { margin-top: 8px; }
+.implicados-editor { display: grid; gap: 14px; }
+.implicado-row { display: grid; grid-template-columns: 1.4fr 1fr .8fr auto; gap: 12px; align-items: end; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.implicado-remove { align-self: end; height: 42px; }
+.incidencia-categoria-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.implicados-count { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: #334155; font-size: 0.76rem; font-weight: 700; }
+.gravedad-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+.gravedad-badge.gravedad-leve { background: #dcfce7; color: #15803d; }
+.gravedad-badge.gravedad-grave { background: #fef3c7; color: #b45309; }
+.gravedad-badge.gravedad-muy_grave { background: #fee2e2; color: #b91c1c; }
+.estado-incidente-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+.estado-incidente-badge.estado-registrado { background: #e0f2fe; color: #0369a1; }
+.estado-incidente-badge.estado-en_revision { background: #fef9c3; color: #854d0e; }
+.estado-incidente-badge.estado-sancionado { background: #fee2e2; color: #b91c1c; }
+.estado-incidente-badge.estado-cerrado { background: #dcfce7; color: #15803d; }
+.incidente-descripcion-cell { max-width: 320px; }
+.incidente-descripcion-cell,
+.convivencia-modal .payment-observations-box p { overflow-wrap: anywhere; }
+.convivencia-modal { width: min(760px, 100%); }
+@media (max-width: 720px) {
+  .implicado-row { grid-template-columns: 1fr; }
+  .implicado-remove { width: 100%; }
+}
 .application-card { width: min(100%, 620px); box-sizing: border-box; border: 1px solid #d6d8ca; border-radius: 20px; padding: clamp(20px, 2.4vw, 32px); background: #fffef9; box-shadow: 0 18px 48px #233b2917; }
 .application-step { display: inline-flex; align-items: center; overflow: hidden; border: 1px solid #d8dfc9; border-radius: 20px; color: #4d6844; background: #edf2e2; font-size: 10px; font-weight: 800; letter-spacing: .07em; }
 .application-step span { padding: 7px 10px; }

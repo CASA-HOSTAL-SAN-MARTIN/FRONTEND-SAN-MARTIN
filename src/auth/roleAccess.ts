@@ -9,6 +9,7 @@ export const roleAccess = {
   waitlist: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA'] satisfies UserRole[],
   contracts: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD'] satisfies UserRole[],
   solicitudes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
+  incidentes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'] satisfies UserRole[],
 } as const;
 
 export function defaultPathForRole(roles: UserRole[]) {

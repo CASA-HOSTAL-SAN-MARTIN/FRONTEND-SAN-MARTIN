@@ -10,6 +10,7 @@ import { ListaEsperaPage } from './pages/ListaEsperaPage';
 import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
+import { ConvivenciaPage } from './pages/ConvivenciaPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './auth/ProtectedRoute';
@@ -103,6 +104,15 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MainLayout><EstadoCuentaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          {/* Nueva ruta integrada desde Feature/issue-15 */}
+          <Route
+            path="/convivencia"
+            element={
+              <ProtectedRoute roles={roleAccess.incidentes}>
+                <MainLayout><ConvivenciaPage /></MainLayout>
               </ProtectedRoute>
             }
           />
