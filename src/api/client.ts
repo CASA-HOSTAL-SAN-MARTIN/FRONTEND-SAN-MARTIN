@@ -1,5 +1,15 @@
 import axios from 'axios';
-import type { Asignacion, Cama, Solicitud, SolicitudPayload } from '../types';
+import { expireStoredSession, getStoredToken } from '../auth/authStorage';
+import type {
+  Aspirante,
+  AspirantePayload,
+  Asignacion,
+  Cama,
+  EntradaListaEspera,
+  Solicitud,
+  SolicitudPayload,
+  SolicitudEstado,
+} from '../types';
 import type { Contrato, ContratoPayload } from '../types/contratos';
 import type { EstadoPago, Pago, PagoPayload, TipoPago } from '../types/pagos';
 
@@ -8,27 +18,79 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  const token = getStoredToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && getStoredToken()) {
+      expireStoredSession();
+    }
+    return Promise.reject(error);
+  },
+);
+
 export async function createSolicitud(payload: SolicitudPayload) {
-  const { data } = await apiClient.post<Solicitud>('/api/solicitudes', payload);
+  const { data } = await apiClient.post<Solicitud & { confirmationEmailSent: boolean }>(
+    '/api/solicitudes',
+    payload,
+  );
+  return data;
+}
+
+export type PublicSolicitudStatus = Pick<Solicitud, 'radicado' | 'estado' | 'createdAt'>;
+
+export async function checkPublicSolicitudStatus(radicado: string, correo: string) {
+  const { data } = await apiClient.post<PublicSolicitudStatus>(
+    '/api/solicitudes/consultar-estado',
+    { radicado, correo },
+  );
+  return data;
+}
+
+export async function getMySolicitud() {
+  const { data } = await apiClient.get<Solicitud>('/api/solicitudes/mia');
   return data;
 }
 
 export async function getSolicitud(id: string) {
-  const { data } = await apiClient.get<Solicitud>(`/api/solicitudes/${encodeURIComponent(id)}`);
+  const { data } = await apiClient.get<Solicitud>(
+    `/api/solicitudes/${encodeURIComponent(id)}`,
+  );
   return data;
 }
 
 export async function getSolicitudes() {
   const { data } = await apiClient.get<Solicitud[]>('/api/solicitudes');
+  return data;
+}
+
+export async function updateSolicitudEstado(id: string, estado: SolicitudEstado) {
+  const { data } = await apiClient.patch<Solicitud & { accountSetupEmailSent?: boolean }>(
+    `/api/solicitudes/${encodeURIComponent(id)}/estado`,
+    { estado },
+  );
+  return data;
+}
+
+export async function requestPasswordRecovery(identificador: string) {
+  const { data } = await apiClient.post<{ message: string }>(
+    '/api/auth/password/recovery',
+    { identificador },
+  );
+  return data;
+}
+
+export async function setPassword(token: string, contrasena: string) {
+  const { data } = await apiClient.post<{ message: string }>(
+    '/api/auth/password/setup',
+    { token, contrasena },
+  );
   return data;
 }
 
@@ -60,7 +122,9 @@ export async function getContratos() {
 }
 
 export async function getContrato(id: string) {
-  const { data } = await apiClient.get<Contrato>(`/api/contratos/${encodeURIComponent(id)}`);
+  const { data } = await apiClient.get<Contrato>(
+    `/api/contratos/${encodeURIComponent(id)}`,
+  );
   return data;
 }
 
@@ -100,7 +164,11 @@ function pagoRequestBody(payload: PagoPayload, comprobante?: File) {
   return formData;
 }
 
-export async function getPagos(params?: { tipoPago?: TipoPago; estado?: EstadoPago; numeroDocumento?: string }) {
+export async function getPagos(params?: {
+  tipoPago?: TipoPago;
+  estado?: EstadoPago;
+  numeroDocumento?: string;
+}) {
   const { data } = await apiClient.get<Pago[] | { data?: Pago[] }>('/api/pagos', { params });
   if (Array.isArray(data)) return data;
   return Array.isArray(data.data) ? data.data : [];
@@ -135,40 +203,62 @@ export async function rechazarPago(id: string, motivo: string, verificadoPor?: s
   return data;
 }
 
-export async function getEstadosCuenta(params?: { estadoMora?: import('../types/estado-cuenta').EstadoMora; search?: string }) {
-  const { data } = await apiClient.get<import('../types/estado-cuenta').EstadoCuentaResidente[] | { data?: import('../types/estado-cuenta').EstadoCuentaResidente[] }>('/api/estados-cuenta', { params });
+export async function getEstadosCuenta(params?: {
+  estadoMora?: import('../types/estado-cuenta').EstadoMora;
+  search?: string;
+}) {
+  const { data } = await apiClient.get<
+    | import('../types/estado-cuenta').EstadoCuentaResidente[]
+    | { data?: import('../types/estado-cuenta').EstadoCuentaResidente[] }
+  >('/api/estados-cuenta', { params });
   if (Array.isArray(data)) return data;
   return Array.isArray(data.data) ? data.data : [];
 }
 
 export async function getEstadoCuentaByDocumento(numeroDocumento: string) {
-  const { data } = await apiClient.get<import('../types/estado-cuenta').EstadoCuentaResidente>(`/api/estados-cuenta/documento/${encodeURIComponent(numeroDocumento)}`);
+  const { data } = await apiClient.get<import('../types/estado-cuenta').EstadoCuentaResidente>(
+    `/api/estados-cuenta/documento/${encodeURIComponent(numeroDocumento)}`,
+  );
   return data;
 }
 
 export async function getEstadoCuenta(id: string) {
-  const { data } = await apiClient.get<import('../types/estado-cuenta').EstadoCuentaResidente>(`/api/estados-cuenta/${encodeURIComponent(id)}`);
+  const { data } = await apiClient.get<import('../types/estado-cuenta').EstadoCuentaResidente>(
+    `/api/estados-cuenta/${encodeURIComponent(id)}`,
+  );
   return data;
 }
 
 export async function registrarAcuerdoPago(
   residenteId: string,
-  payload: { fechaCompromiso: string; montoCompromiso: number; observaciones: string; registradoPor?: string }
+  payload: {
+    fechaCompromiso: string;
+    montoCompromiso: number;
+    observaciones: string;
+    registradoPor?: string;
+  },
 ) {
   const { data } = await apiClient.post<import('../types/estado-cuenta').AcuerdoPago>(
     `/api/estados-cuenta/${encodeURIComponent(residenteId)}/acuerdos-pago`,
-    payload
+    payload,
   );
   return data;
 }
 
 export async function getResumenCartera() {
-  const { data } = await apiClient.get<import('../types/estado-cuenta').ResumenCartera>('/api/estados-cuenta/resumen-cartera');
+  const { data } = await apiClient.get<import('../types/estado-cuenta').ResumenCartera>(
+    '/api/estados-cuenta/resumen-cartera',
+  );
   return data;
 }
 
-export async function login(credentials: import('../types/auth').LoginCredentials): Promise<import('../types/auth').AuthResponse> {
-  const { data } = await apiClient.post<import('../types/auth').AuthResponse>('/api/auth/login', credentials);
+export async function login(
+  credentials: import('../types/auth').LoginCredentials,
+): Promise<import('../types/auth').AuthResponse> {
+  const { data } = await apiClient.post<import('../types/auth').AuthResponse>(
+    '/api/auth/login',
+    credentials,
+  );
   return data;
 }
 
@@ -182,5 +272,46 @@ export async function logout(): Promise<void> {
 
 export async function getPerfil(): Promise<import('../types/auth').User> {
   const { data } = await apiClient.get<import('../types/auth').User>('/api/auth/perfil');
+  return data;
+}
+
+export async function createAspirante(payload: AspirantePayload) {
+  const { data } = await apiClient.post<Aspirante>('/api/aspirantes', payload);
+  return data;
+}
+
+export async function getAspirante(id: string) {
+  const { data } = await apiClient.get<Aspirante>(
+    `/api/aspirantes/${encodeURIComponent(id)}`,
+  );
+  return data;
+}
+
+export async function updateAspirante(id: string, payload: AspirantePayload) {
+  const { data } = await apiClient.patch<Aspirante>(
+    `/api/aspirantes/${encodeURIComponent(id)}`,
+    payload,
+  );
+  return data;
+}
+
+export async function getListaEspera() {
+  const { data } = await apiClient.get<EntradaListaEspera[]>('/api/lista-espera');
+  return data;
+}
+
+export async function createEntradaListaEspera(payload: Partial<EntradaListaEspera>) {
+  const { data } = await apiClient.post<EntradaListaEspera>('/api/lista-espera', payload);
+  return data;
+}
+
+export async function updateEntradaListaEspera(
+  id: string,
+  payload: Partial<EntradaListaEspera>,
+) {
+  const { data } = await apiClient.patch<EntradaListaEspera>(
+    `/api/lista-espera/${encodeURIComponent(id)}`,
+    payload,
+  );
   return data;
 }

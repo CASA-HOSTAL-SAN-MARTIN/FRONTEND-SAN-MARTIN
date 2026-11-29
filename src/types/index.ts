@@ -23,6 +23,7 @@ export type SolicitudPayload = {
 
 export type Solicitud = SolicitudPayload & {
   id: string;
+  radicado: string;
   estado: SolicitudEstado;
   createdAt: string;
   updatedAt: string;
@@ -47,7 +48,9 @@ export type Asignacion = {
   realizadoPor?: string | null;
 };
 
-export * from './contratos';
-export * from './pagos';
-export * from './estado-cuenta';
+export * from './aspirantes';
 export * from './auth';
+export * from './contratos';
+export * from './estado-cuenta';
+export * from './lista-espera';
+export * from './pagos';

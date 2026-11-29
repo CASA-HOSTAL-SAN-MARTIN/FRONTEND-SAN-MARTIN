@@ -1,50 +1,100 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
-import { ProtectedRoute } from './auth/ProtectedRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { CamasPage } from './pages/CamasPage';
 import { ContratosPage } from './pages/ContratosPage';
+import { AspirantesPage } from './pages/AspirantesPage';
+import { ListaEsperaPage } from './pages/ListaEsperaPage';
+import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { MainLayout } from './layouts/MainLayout';
+import { ProtectedRoute } from './auth/ProtectedRoute';
+import { roleAccess } from './auth/roleAccess';
+import { RoleDashboard } from './pages/RoleDashboard';
+import { SetPasswordPage } from './pages/SetPasswordPage';
+import { MiSolicitudPage } from './pages/MiSolicitudPage';
+import { GestionSolicitudesPage } from './pages/GestionSolicitudesPage';
+import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
 
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<SolicitudesPage />} />
+          {/* Rutas públicas */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/solicitar-cupo" element={<SolicitudesPage />} />
+          <Route path="/consultar-cupo" element={<ConsultarCupoPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/establecer-contrasena" element={<SetPasswordPage />} />
+
+          {/* Rutas protegidas */}
+          <Route
+            path="/mi-solicitud"
+            element={
+              <ProtectedRoute roles={roleAccess.residents}>
+                <MainLayout><MiSolicitudPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/solicitudes"
+            element={
+              <ProtectedRoute roles={roleAccess.solicitudes}>
+                <MainLayout><GestionSolicitudesPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/panel"
+            element={
+              <ProtectedRoute>
+                <MainLayout><RoleDashboard /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/camas"
             element={
-              <ProtectedRoute
-                allowedRoles={[
-                  'ADMIN_SISTEMA',
-                  'COORDINACION_BIENESTAR',
-                  'ADMIN_FUNDACION',
-                  'MONITORA',
-                ]}
-              >
-                <CamasPage />
+              <ProtectedRoute roles={roleAccess.beds}>
+                <MainLayout><CamasPage /></MainLayout>
               </ProtectedRoute>
             }
           />
           <Route
             path="/contratos"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN_SISTEMA', 'ADMIN_FUNDACION']}>
-                <ContratosPage />
+              <ProtectedRoute roles={roleAccess.contracts}>
+                <MainLayout><ContratosPage /></MainLayout>
               </ProtectedRoute>
             }
           />
           <Route
+            path="/aspirantes"
+            element={
+              <ProtectedRoute roles={roleAccess.aspirants}>
+                <MainLayout><AspirantesPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lista-espera"
+            element={
+              <ProtectedRoute roles={roleAccess.waitlist}>
+                <MainLayout><ListaEsperaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          {/* Nuevas rutas integradas desde Feature/issue-8 */}
+          <Route
             path="/pagos"
             element={
               <ProtectedRoute>
-                <PagosPage />
+                <MainLayout><PagosPage /></MainLayout>
               </ProtectedRoute>
             }
           />
@@ -52,12 +102,13 @@ export default function App() {
             path="/estado-cuenta"
             element={
               <ProtectedRoute>
-                <EstadoCuentaPage />
+                <MainLayout><EstadoCuentaPage /></MainLayout>
               </ProtectedRoute>
             }
           />
+
+          {/* Fallbacks */}
           <Route path="/inicio" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
