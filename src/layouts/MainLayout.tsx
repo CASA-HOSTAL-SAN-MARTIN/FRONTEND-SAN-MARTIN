@@ -10,6 +10,7 @@ const moduleLinks = [
   { to: '/lista-espera', label: 'Lista de espera', roles: roleAccess.waitlist },
   { to: '/camas', label: 'Camas', roles: roleAccess.beds },
   { to: '/contratos', label: 'Contratos', roles: roleAccess.contracts },
+  { to: '/becas', label: 'Becas', roles: roleAccess.becas },
 ];
 
 export function MainLayout({ children }: { children: ReactNode }) {

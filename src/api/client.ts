@@ -12,6 +12,13 @@ import type {
 } from '../types';
 import type { Contrato, ContratoPayload } from '../types/contratos';
 import type { EstadoPago, Pago, PagoPayload, TipoPago } from '../types/pagos';
+import type {
+  Beca,
+  BecaPayload,
+  ConciliacionBecaPayload,
+  EstadoBeca,
+  GiroBecaPayload,
+} from '../types/becas';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -314,4 +321,69 @@ export async function updateEntradaListaEspera(
     payload,
   );
   return data;
+}
+
+export async function getBecas(params?: {
+  estado?: EstadoBeca;
+  numeroDocumento?: string;
+}) {
+  const { data } = await apiClient.get<Beca[] | { data?: Beca[] }>('/api/becas', { params });
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function getBeca(id: string) {
+  const { data } = await apiClient.get<Beca>(`/api/becas/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function createBeca(payload: BecaPayload) {
+  const { data } = await apiClient.post<Beca>('/api/becas', payload);
+  return data;
+}
+
+export async function updateBeca(
+  id: string,
+  payload: Partial<BecaPayload> & {
+    estado?: EstadoBeca;
+    fechaGiro?: string;
+    valorGirado?: number;
+    referenciaGiro?: string;
+    bancoEntidadGiro?: string;
+    observacionesGiro?: string;
+    fechaConciliacion?: string;
+    referenciaExtracto?: string;
+    valorConciliado?: number;
+    observacionesConciliacion?: string;
+    conciliadoPor?: string;
+  },
+) {
+  const { data } = await apiClient.put<Beca>(`/api/becas/${encodeURIComponent(id)}`, payload);
+  return data;
+}
+
+export async function registrarGiroBeca(id: string, payload: GiroBecaPayload) {
+  return updateBeca(id, {
+    estado: 'girada',
+    fechaGiro: payload.fechaGiro,
+    valorGirado: payload.valorGirado,
+    referenciaGiro: payload.referenciaGiro,
+    bancoEntidadGiro: payload.bancoEntidad,
+    observacionesGiro: payload.observaciones,
+  });
+}
+
+export async function conciliarBeca(
+  id: string,
+  payload: ConciliacionBecaPayload,
+  conciliadoPor?: string,
+) {
+  return updateBeca(id, {
+    estado: 'conciliada',
+    fechaConciliacion: payload.fechaConciliacion,
+    referenciaExtracto: payload.referenciaExtracto,
+    valorConciliado: payload.valorConciliado,
+    observacionesConciliacion: payload.observaciones,
+    conciliadoPor,
+  });
 }
