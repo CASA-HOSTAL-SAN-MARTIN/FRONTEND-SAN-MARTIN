@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { createSolicitud } from '../api/client';
-import type { SolicitudPayload } from '../types';
+import { createSolicitud, getSolicitudes } from '../api/client';
+import { useAuth } from '../auth/useAuth';
+import type { Solicitud, SolicitudEstado, SolicitudPayload, UserRole } from '../types';
 
 const initialForm: SolicitudPayload = {
   nombres: '',
@@ -12,6 +13,15 @@ const initialForm: SolicitudPayload = {
   telefono: '',
   programaAcademico: '',
   universidad: '',
+};
+
+const authorizedRoles: UserRole[] = ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION'];
+const statusLabels: Record<SolicitudEstado, string> = {
+  pendiente: 'Pendiente',
+  en_revision: 'En revisión',
+  aprobada: 'Aprobada',
+  rechazada: 'Rechazada',
+  cancelada: 'Cancelada',
 };
 
 function getApiError(error: unknown) {
@@ -27,11 +37,23 @@ function ArrowIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>;
 }
 
+function StatusBadge({ status }: { status: SolicitudEstado }) {
+  return <span className={`status status-${status}`}>{statusLabels[status]}</span>;
+}
+
 export function SolicitudesPage() {
+  const { user } = useAuth();
+  const canViewAll = user?.roles.some((role) => authorizedRoles.includes(role)) ?? false;
+
   const [form, setForm] = useState(initialForm);
   const [receipt, setReceipt] = useState<{ radicado: string; emailSent: boolean } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const [requests, setRequests] = useState<Solicitud[]>([]);
+  const [requestsError, setRequestsError] = useState('');
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestsLoaded, setRequestsLoaded] = useState(false);
 
   function updateField(field: keyof SolicitudPayload, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -50,6 +72,19 @@ export function SolicitudesPage() {
       setError(getApiError(requestError));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleLoadRequests() {
+    setRequestsError('');
+    setRequestsLoading(true);
+    try {
+      setRequests(await getSolicitudes());
+      setRequestsLoaded(true);
+    } catch (requestError) {
+      setRequestsError(getApiError(requestError));
+    } finally {
+      setRequestsLoading(false);
     }
   }
 
@@ -107,6 +142,38 @@ export function SolicitudesPage() {
             <Link className="application-text-link" to="/consultar-cupo">Consultar estado con mi radicado <ArrowIcon /></Link>
           </div>
         </div>
+
+        {canViewAll && (
+          <div className="application-card application-admin" aria-labelledby="admin-title">
+            <h2 id="admin-title">Panel autorizado · Solicitudes registradas</h2>
+            <p className="application-description">Consulta el listado completo de solicitudes radicadas.</p>
+            {requestsError && <div className="alert error application-alert" role="alert">{requestsError}</div>}
+            <button className="application-submit" disabled={requestsLoading} onClick={() => void handleLoadRequests()} type="button">
+              {requestsLoading ? 'Cargando…' : requestsLoaded ? 'Actualizar listado' : 'Cargar listado'}
+            </button>
+            {requestsLoaded && requests.length === 0 && <p className="application-description">Aún no hay solicitudes registradas.</p>}
+            {requestsLoaded && requests.length > 0 && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Aspirante</th><th>Documento</th><th>Universidad</th><th>Estado</th><th>Radicado</th></tr>
+                  </thead>
+                  <tbody>
+                    {requests.map((request) => (
+                      <tr key={request.id}>
+                        <td>{request.nombres} {request.apellidos}</td>
+                        <td>{request.numeroDocumento}</td>
+                        <td>{request.universidad}</td>
+                        <td><StatusBadge status={request.estado} /></td>
+                        <td><code>{request.id.slice(0, 8)}…</code></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </main>
   );

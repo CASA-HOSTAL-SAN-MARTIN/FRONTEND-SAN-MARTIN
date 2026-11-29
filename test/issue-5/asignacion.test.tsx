@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAsignacion, getCamas } from '../../src/api/client';
+import type { UserRole } from '../../src/types';
 import { CamasPage } from '../../src/pages/CamasPage';
 
 vi.mock('../../src/api/client', () => ({
@@ -10,9 +11,15 @@ vi.mock('../../src/api/client', () => ({
 }));
 
 vi.mock('../../src/auth/useAuth', () => ({
-  useAuth: () => ({
-    user: localStorage.getItem('userRole') ? { roles: [localStorage.getItem('userRole')] } : null,
-  }),
+  useAuth: () => {
+    const role = localStorage.getItem('userRole') as UserRole | null;
+    return {
+      user: role ? { roles: [role] } : null,
+      isAuthenticated: role !== null,
+      login: vi.fn(),
+      logout: vi.fn(),
+    };
+  },
 }));
 
 const camas = [
@@ -27,6 +34,7 @@ function renderPage() {
 describe('Asignación de camas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     localStorage.setItem('userRole', 'ADMIN_SISTEMA');
     vi.mocked(getCamas).mockResolvedValue(camas);
     vi.mocked(createAsignacion).mockResolvedValue({

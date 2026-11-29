@@ -49,5 +49,8 @@ export type Asignacion = {
 };
 
 export * from './aspirantes';
+export * from './auth';
 export * from './contratos';
+export * from './estado-cuenta';
 export * from './lista-espera';
+export * from './pagos';

@@ -243,7 +243,14 @@ export function ContratosPage() {
           <span className="brand-seal">SM</span>
           <span className="brand-name">CASA ESTUDIANTIL<strong>SAN MARTÍN</strong></span>
         </Link>
-        <div className="header-actions"><span className="header-mark">CS</span></div>
+        <div className="header-actions">
+          <Link className="header-link" to="/">Solicitudes</Link>
+          <Link className="header-link" to="/camas">Estado de camas</Link>
+          <span className="header-page active">Contratos</span>
+          <Link className="header-link" to="/pagos">Pagos</Link>
+          <Link className="header-link" to="/estado-cuenta">Estado de Cuenta</Link>
+          <span className="header-mark">CS</span>
+        </div>
       </header>
 
       <section className="contract-hero">
