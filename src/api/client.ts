@@ -19,6 +19,13 @@ import type {
   EstadoBeca,
   GiroBecaPayload,
 } from '../types/becas';
+import type {
+  CategoriaIncidente,
+  EstadoIncidente,
+  GravedadIncidente,
+  Incidente,
+  IncidentePayload,
+} from '../types/convivencia';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -321,6 +328,56 @@ export async function updateEntradaListaEspera(
     payload,
   );
   return data;
+}
+
+function incidenteRequestBody(payload: IncidentePayload, evidencia?: File) {
+  if (!evidencia) return payload;
+
+  const formData = new FormData();
+  formData.append('categoria', payload.categoria);
+  formData.append('gravedad', payload.gravedad);
+  formData.append('fecha', payload.fecha);
+  if (payload.hora) formData.append('hora', payload.hora);
+  formData.append('lugar', payload.lugar);
+  formData.append('descripcion', payload.descripcion);
+  formData.append('implicados', JSON.stringify(payload.implicados));
+  if (payload.sancion) formData.append('sancion', payload.sancion);
+  if (payload.reportadoPor) formData.append('reportadoPor', payload.reportadoPor);
+  formData.append('evidencia', evidencia);
+  return formData;
+}
+
+export async function getIncidentes(params?: {
+  categoria?: CategoriaIncidente;
+  gravedad?: GravedadIncidente;
+  estado?: EstadoIncidente;
+}) {
+  const { data } = await apiClient.get<Incidente[] | { data?: Incidente[] }>('/api/incidentes', {
+    params,
+  });
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function getIncidente(id: string) {
+  const { data } = await apiClient.get<Incidente>(`/api/incidentes/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function createIncidente(payload: IncidentePayload, evidencia?: File) {
+  const { data } = await apiClient.post<Incidente>(
+    '/api/incidentes',
+    incidenteRequestBody(payload, evidencia),
+  );
+  return data;
+}
+
+export async function getIncidentesResidente(residenteId: string) {
+  const { data } = await apiClient.get<Incidente[] | { data?: Incidente[] }>(
+    `/api/residentes/${encodeURIComponent(residenteId)}/incidentes`,
+  );
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
 }
 
 export async function getBecas(params?: {
