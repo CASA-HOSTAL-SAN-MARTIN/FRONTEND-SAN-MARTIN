@@ -48,6 +48,14 @@ export type Asignacion = {
   realizadoPor?: string | null;
 };
 
+export type HistorialAsignacion = {
+  id: string;
+  estudianteId: string;
+  camaId: string;
+  fechaAsignacion: string;
+  fechaFinalizacion: string | null;
+};
+
 export * from './aspirantes';
 export * from './auth';
 export * from './becas';

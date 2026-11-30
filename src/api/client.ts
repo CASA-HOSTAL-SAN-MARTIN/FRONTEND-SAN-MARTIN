@@ -6,6 +6,7 @@ import type {
   Asignacion,
   Cama,
   EntradaListaEspera,
+  HistorialAsignacion,
   Solicitud,
   SolicitudPayload,
   SolicitudEstado,
@@ -117,6 +118,13 @@ export async function getCamas() {
 
 export async function createAsignacion(payload: { estudianteId: string; camaId: string }) {
   const { data } = await apiClient.post<Asignacion>('/api/asignaciones', payload);
+  return data;
+}
+
+export async function getHistorialCama(camaId: string) {
+  const { data } = await apiClient.get<HistorialAsignacion[]>(
+    `/api/camas/${encodeURIComponent(camaId)}/historial`,
+  );
   return data;
 }
 
