@@ -6,13 +6,16 @@ export type ElementoInventario = {
   observaciones?: string | null;
 };
 
-export type CheckIn = {
+export type CheckInResumen = {
   id: string;
   estudianteId?: string;
   habitacionId?: string;
+  habitacion?: string;
   fechaIngreso?: string;
   observaciones?: string | null;
+  observacionesGenerales?: string | null;
   elementos?: ElementoInventario[];
+  items?: Array<{ nombre?: string; elemento?: string; estado?: string; cantidad?: number; observacion?: string; observaciones?: string }>;
   evidencias?: Array<{ id?: string; url?: string; nombre?: string }>;
   createdAt?: string;
   updatedAt?: string;

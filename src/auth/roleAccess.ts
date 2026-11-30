@@ -14,6 +14,7 @@ export const roleAccess = {
   becas: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
   damageReports: ['ASPIRANTE_RESIDENTE', 'MONITORA'] satisfies UserRole[],
   checkOut: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA'] satisfies UserRole[],
+  checkin: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA', 'ASPIRANTE_RESIDENTE'] satisfies UserRole[],
   incidentes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'] satisfies UserRole[],
 } as const;
 

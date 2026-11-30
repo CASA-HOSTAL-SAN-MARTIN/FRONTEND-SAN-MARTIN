@@ -5,7 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
 import { Spinner } from '../components/ui/Spinner';
 import type {
-  CheckIn,
+  CheckInResumen,
   CheckOutComparacion,
   ElementoComparacion,
   ElementoInventario,
@@ -43,17 +43,29 @@ function formatMoney(value?: number | null, currency = 'COP') {
   }).format(value);
 }
 
-function checkInLabel(checkIn: CheckIn) {
-  const habitacion = checkIn.habitacionId ? `Hab. ${checkIn.habitacionId}` : 'Habitación';
+function checkInLabel(checkIn: CheckInResumen) {
+  const habitacionValue = checkIn.habitacionId ?? checkIn.habitacion;
+  const habitacion = habitacionValue ? `Hab. ${habitacionValue}` : 'Habitación';
   const estudiante = checkIn.estudianteId ? `Est. ${checkIn.estudianteId}` : 'Estudiante';
   return `${habitacion} · ${estudiante} · ${formatDate(checkIn.fechaIngreso)}`;
 }
 
-function normalizeElementos(elementos?: ElementoInventario[]): ElementoSalida[] {
-  if (!Array.isArray(elementos) || elementos.length === 0) {
+function normalizeElementos(elementos?: ElementoInventario[], items?: CheckInResumen['items']): ElementoSalida[] {
+  const source = Array.isArray(elementos) && elementos.length > 0
+    ? elementos
+    : Array.isArray(items)
+      ? items.map((item) => ({
+          nombre: item.nombre ?? item.elemento ?? '',
+          estado: item.estado ?? 'bueno',
+          cantidad: item.cantidad ?? 1,
+          observaciones: item.observacion ?? item.observaciones ?? '',
+        }))
+      : [];
+
+  if (source.length === 0) {
     return [{ nombre: '', estado: 'bueno', cantidad: '1', observaciones: '' }];
   }
-  return elementos.map((elemento) => ({
+  return source.map((elemento) => ({
     nombre: elemento.nombre ?? '',
     estado: elemento.estado ?? 'bueno',
     cantidad: String(elemento.cantidad ?? 1),
@@ -69,11 +81,11 @@ function comparisonRows(comparacion: CheckOutComparacion | null): ElementoCompar
 }
 
 export function CheckOutPage() {
-  const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const [checkIns, setCheckIns] = useState<CheckInResumen[]>([]);
   const [loadingCheckIns, setLoadingCheckIns] = useState(true);
   const [checkInsError, setCheckInsError] = useState('');
   const [selectedCheckInId, setSelectedCheckInId] = useState('');
-  const [selectedCheckIn, setSelectedCheckIn] = useState<CheckIn | null>(null);
+  const [selectedCheckIn, setSelectedCheckIn] = useState<CheckInResumen | null>(null);
   const [loadingCheckIn, setLoadingCheckIn] = useState(false);
   const [checkInError, setCheckInError] = useState('');
 
@@ -116,8 +128,9 @@ export function CheckOutPage() {
     }
 
     const fromList = checkIns.find((item) => item.id === selectedCheckInId) ?? null;
-    setSelectedCheckIn(fromList);
-    setElementos(normalizeElementos(fromList?.elementos));
+    const fromListResumen = fromList as CheckInResumen | null;
+    setSelectedCheckIn(fromListResumen);
+    setElementos(normalizeElementos(fromListResumen?.elementos, fromListResumen?.items));
     setComparacion(null);
     setSuccessMessage('');
 
@@ -127,8 +140,9 @@ export function CheckOutPage() {
     void getCheckIn(selectedCheckInId)
       .then((detail) => {
         if (!active) return;
-        setSelectedCheckIn(detail);
-        setElementos(normalizeElementos(detail.elementos));
+        const detailResumen = detail as unknown as CheckInResumen;
+        setSelectedCheckIn(detailResumen);
+        setElementos(normalizeElementos(detailResumen.elementos, detailResumen.items));
       })
       .catch((error) => {
         if (!active) return;
@@ -304,7 +318,7 @@ export function CheckOutPage() {
             <div className="full-width card" style={{ padding: '1rem' }}>
               <p className="eyebrow">Check-in seleccionado</p>
               <p><strong>ID:</strong> {selectedCheckIn.id}</p>
-              <p><strong>Habitación:</strong> {selectedCheckIn.habitacionId ?? '—'}</p>
+              <p><strong>Habitación:</strong> {selectedCheckIn.habitacionId ?? selectedCheckIn.habitacion ?? '—'}</p>
               <p><strong>Estudiante:</strong> {selectedCheckIn.estudianteId ?? '—'}</p>
               <p><strong>Fecha ingreso:</strong> {formatDate(selectedCheckIn.fechaIngreso)}</p>
             </div>

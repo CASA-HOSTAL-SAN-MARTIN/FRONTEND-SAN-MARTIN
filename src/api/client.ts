@@ -21,6 +21,7 @@ import type {
   EstadoBeca,
   GiroBecaPayload,
 } from '../types/becas';
+import type { CheckIn, CheckInPayload } from '../types/checkin';
 import type {
   CategoriaIncidente,
   EstadoIncidente,
@@ -29,7 +30,7 @@ import type {
   IncidentePayload,
 } from '../types/convivencia';
 import type { ReporteDano, ReporteDanoPayload } from '../types/reportes-danos';
-import type { CheckIn, CheckOut, CheckOutComparacion, CheckOutPayload } from '../types/check-out';
+import type { CheckOut, CheckOutComparacion, CheckOutPayload } from '../types/check-out';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -529,8 +530,23 @@ export async function getCheckIns() {
   return Array.isArray(data.data) ? data.data : [];
 }
 
+export async function createCheckIn(payload: CheckInPayload) {
+  const { data } = await apiClient.post<CheckIn>('/api/check-in', payload);
+  return data;
+}
+
 export async function getCheckIn(id: string) {
   const { data } = await apiClient.get<CheckIn>(`/api/check-in/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function uploadEvidenciasCheckIn(id: string, files: File[]) {
+  const formData = new FormData();
+  files.forEach((file) => formData.append('evidencias', file));
+  const { data } = await apiClient.post<unknown>(
+    `/api/check-in/${encodeURIComponent(id)}/evidencias`,
+    formData,
+  );
   return data;
 }
 

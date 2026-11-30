@@ -29,6 +29,11 @@ const NAV_ITEMS: NavItem[] = [
   },
   { to: '/estado-cuenta', label: 'Estado de Cuenta' },
   {
+    to: '/check-in',
+    label: 'Check-in',
+    requiredRoles: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA', 'ASPIRANTE_RESIDENTE'],
+  },
+  {
     to: '/convivencia',
     label: 'Convivencia',
     requiredRoles: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'],
