@@ -97,6 +97,28 @@ code { border-radius: 5px; padding: 4px 7px; color: #1e3a8a; background: #dbeafe
 .status-en_revision { color: #1e40af; background: #dbeafe; }
 .status-aprobada { color: #166534; background: #dcfce7; }
 .status-rechazada, .status-cancelada { color: #991b1b; background: #fee2e2; }
+.reports-page > .topbar { align-items: center; }
+.reports-filters { margin-bottom: 28px; }
+.reports-filters .section-heading { align-items: center; margin-bottom: 18px; }
+.reports-filters h3 { margin: 5px 0 0; color: #172554; }
+.reports-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.reports-filter-grid input { width: 100%; }
+.reports-filter-note { margin: 14px 0 0; }
+.reports-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.report-card { min-width: 0; padding: clamp(18px, 3vw, 28px); }
+.report-card .section-heading { align-items: center; margin-bottom: 18px; }
+.report-card h3 { margin: 5px 0 0; color: #172554; }
+.report-total { color: #475569; font-size: .82rem; font-weight: 700; }
+.report-summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.report-summary div { min-width: 115px; border-radius: 9px; padding: 10px 12px; background: #f1f5f9; }
+.report-summary dt { color: #64748b; font-size: .72rem; }
+.report-summary dd { margin: 4px 0 0; color: #172554; font-size: 1.05rem; font-weight: 800; }
+.report-table-wrap table { min-width: 540px; }
+.report-card .empty-state { margin-top: 8px; padding: 28px 16px; }
+@media (max-width: 760px) {
+  .reports-grid { grid-template-columns: 1fr; }
+  .reports-page > .topbar { align-items: flex-start; }
+}
 .locked { color: #475569; background: #f8fafc; }
 .locked strong { color: #172554; }
 .locked p { margin-bottom: 0; line-height: 1.5; }

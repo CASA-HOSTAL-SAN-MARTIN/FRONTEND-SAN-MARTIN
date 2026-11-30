@@ -372,6 +372,26 @@ export async function createIncidente(payload: IncidentePayload, evidencia?: Fil
   return data;
 }
 
+export async function getInformeOcupacion() {
+  const { data } = await apiClient.get<unknown>('/api/informes/ocupacion');
+  return data;
+}
+
+export async function getInformePagos() {
+  const { data } = await apiClient.get<unknown>('/api/informes/pagos');
+  return data;
+}
+
+export async function getInformeConvivencia() {
+  const { data } = await apiClient.get<unknown>('/api/informes/convivencia');
+  return data;
+}
+
+export async function getInformeMantenimiento() {
+  const { data } = await apiClient.get<unknown>('/api/informes/mantenimiento');
+  return data;
+}
+
 export async function getIncidentesResidente(residenteId: string) {
   const { data } = await apiClient.get<Incidente[] | { data?: Incidente[] }>(
     `/api/residentes/${encodeURIComponent(residenteId)}/incidentes`,
