@@ -9,6 +9,7 @@ const moduleLinks = [
   { to: '/aspirantes', label: 'Aspirantes', roles: roleAccess.aspirants },
   { to: '/lista-espera', label: 'Lista de espera', roles: roleAccess.waitlist },
   { to: '/camas', label: 'Camas', roles: roleAccess.beds },
+  { to: '/mantenimiento', label: 'Mantenimiento', roles: roleAccess.maintenance },
   { to: '/contratos', label: 'Contratos', roles: roleAccess.contracts },
   { to: '/informes', label: 'Informes', roles: roleAccess.informes },
   { to: '/becas', label: 'Becas', roles: roleAccess.becas },

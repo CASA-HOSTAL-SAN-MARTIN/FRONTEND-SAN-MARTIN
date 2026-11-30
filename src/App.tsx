@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { CamasPage } from './pages/CamasPage';
+import { MantenimientoPage } from './pages/MantenimientoPage';
 import { ContratosPage } from './pages/ContratosPage';
 import { AspirantesPage } from './pages/AspirantesPage';
 import { ListaEsperaPage } from './pages/ListaEsperaPage';
@@ -65,6 +66,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.beds}>
                 <MainLayout><CamasPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mantenimiento"
+            element={
+              <ProtectedRoute roles={roleAccess.maintenance}>
+                <MainLayout><MantenimientoPage /></MainLayout>
               </ProtectedRoute>
             }
           />

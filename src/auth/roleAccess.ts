@@ -9,6 +9,7 @@ export const roleAccess = {
   aspirants: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION'] satisfies UserRole[],
   waitlist: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA'] satisfies UserRole[],
   contracts: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD'] satisfies UserRole[],
+  maintenance: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA', 'TECNICO_MANTENIMIENTO'] satisfies UserRole[],
   solicitudes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
   becas: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
   incidentes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'] satisfies UserRole[],

@@ -55,4 +55,5 @@ export * from './convivencia';
 export * from './contratos';
 export * from './estado-cuenta';
 export * from './lista-espera';
+export * from './mantenimiento';
 export * from './pagos';
