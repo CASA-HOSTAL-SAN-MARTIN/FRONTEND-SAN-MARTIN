@@ -1402,6 +1402,14 @@ html { scroll-behavior: smooth; }
 .application-confirmation { margin: 16px 0; border-color: #cbdcc6; color: #365b44; background: #f1f7ed; }
 .application-confirmation p { margin: 6px 0 10px; font-size: 12px; line-height: 1.5; }
 .application-radicado { display: block; overflow-wrap: anywhere; margin: 8px 0; color: #174d38; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; }
+.report-form-card { margin-bottom: 32px; }
+.report-form textarea { box-sizing: border-box; width: 100%; resize: vertical; border: 1px solid #cbd5e1; border-radius: 9px; padding: 12px 13px; color: #172554; font: inherit; }
+.report-form textarea:focus { border-color: #2563eb; outline: 3px solid #2563eb1c; }
+.report-form .primary-button { margin-top: 0; }
+.report-success { border-radius: 10px; margin: 0; padding: 13px 16px; color: #166534; background: #f0fdf4; font-weight: 700; }
+.report-list-section { margin-top: 34px; }
+.report-list-section .section-heading { align-items: center; }
+.report-list-section h3 { margin: 5px 0 0; color: #172554; }
 @media (max-width: 980px) {
   .application-page { grid-template-columns: minmax(0, 1fr) minmax(470px, .95fr); }
   .application

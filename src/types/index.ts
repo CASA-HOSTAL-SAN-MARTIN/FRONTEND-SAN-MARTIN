@@ -56,3 +56,4 @@ export * from './contratos';
 export * from './estado-cuenta';
 export * from './lista-espera';
 export * from './pagos';
+export * from './reportes-danos';

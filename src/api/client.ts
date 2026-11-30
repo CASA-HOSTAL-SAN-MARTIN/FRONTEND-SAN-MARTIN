@@ -26,6 +26,7 @@ import type {
   Incidente,
   IncidentePayload,
 } from '../types/convivencia';
+import type { ReporteDano, ReporteDanoPayload } from '../types/reportes-danos';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -378,6 +379,34 @@ export async function getIncidentesResidente(residenteId: string) {
   );
   if (Array.isArray(data)) return data;
   return Array.isArray(data.data) ? data.data : [];
+}
+
+function reporteDanoRequestBody(payload: ReporteDanoPayload, evidencia?: File) {
+  const formData = new FormData();
+  formData.append('habitacion', payload.habitacion);
+  formData.append('descripcion', payload.descripcion);
+  formData.append('prioridad', payload.prioridad);
+  if (payload.motivoSinEvidencia) {
+    formData.append('motivoSinEvidencia', payload.motivoSinEvidencia);
+  }
+  if (evidencia) formData.append('evidencia', evidencia);
+  return formData;
+}
+
+export async function getReportesDanos() {
+  const { data } = await apiClient.get<ReporteDano[] | { data?: ReporteDano[] }>(
+    '/api/reportes-danos',
+  );
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function createReporteDano(payload: ReporteDanoPayload, evidencia?: File) {
+  const { data } = await apiClient.post<ReporteDano>(
+    '/api/reportes-danos',
+    reporteDanoRequestBody(payload, evidencia),
+  );
+  return data;
 }
 
 export async function getBecas(params?: {
