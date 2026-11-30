@@ -1,12 +1,12 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
-import { createAsignacion, getCamas } from '../api/client';
+import { createAsignacion, getCamas, getHistorialCama } from '../api/client';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
 import { Spinner } from '../components/ui/Spinner';
 import { useAuth } from '../auth/useAuth';
-import type { Asignacion, Cama, CamaEstado, UserRole } from '../types';
+import type { Asignacion, Cama, CamaEstado, HistorialAsignacion, UserRole } from '../types';
 
 type PisoFilter = 'todos' | '1' | '2' | '3';
 
@@ -23,13 +23,18 @@ function normalizeState(value: string): CamaEstado {
   return 'disponible';
 }
 
-function getApiError(error: unknown) {
+function getApiError(error: unknown, fallback = 'No fue posible consultar el estado de las camas. Inténtalo nuevamente.') {
   if (axios.isAxiosError(error)) {
     const message = error.response?.data?.message;
     if (Array.isArray(message)) return message.join('. ');
     if (typeof message === 'string') return message;
   }
-  return 'No fue posible consultar el estado de las camas. Inténtalo nuevamente.';
+  return fallback;
+}
+
+function formatAssignmentDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-CO');
 }
 
 function groupByRoom(camas: Cama[]) {
@@ -53,6 +58,10 @@ export function CamasPage() {
   const [pendingAssignment, setPendingAssignment] = useState<{ studentId: string; bed: Cama } | null>(null);
   const [assignment, setAssignment] = useState<Asignacion | null>(null);
   const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [historyBed, setHistoryBed] = useState<Cama | null>(null);
+  const [history, setHistory] = useState<HistorialAsignacion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
 
   const loadCamas = useCallback(async () => {
     setLoading(true);
@@ -111,6 +120,23 @@ export function CamasPage() {
       setError(getApiError(requestError));
     } finally {
       setAssignmentLoading(false);
+    }
+  }
+
+  async function openBedHistory(bed: Cama) {
+    setHistoryBed(bed);
+    setHistory([]);
+    setHistoryError('');
+    setHistoryLoading(true);
+    try {
+      const data = await getHistorialCama(bed.id);
+      setHistory([...data].sort(
+        (a, b) => new Date(b.fechaAsignacion).getTime() - new Date(a.fechaAsignacion).getTime(),
+      ));
+    } catch (requestError) {
+      setHistoryError(getApiError(requestError, 'No fue posible consultar el historial. Inténtalo nuevamente.'));
+    } finally {
+      setHistoryLoading(false);
     }
   }
 
@@ -192,6 +218,9 @@ export function CamasPage() {
                       <span className="bed-number">Cama {cama.numero}</span>
                       <strong>{stateLabels[cama.estado]}</strong>
                       {cama.estado === 'bloqueada' && cama.motivoBloqueo && <span className="block-reason">Motivo: {cama.motivoBloqueo}</span>}
+                      <button className="link-button bed-history-button" onClick={() => void openBedHistory(cama)} type="button">
+                        Ver historial
+                      </button>
                     </div>
                   ))}
                   {pendingAssignment && <div className="modal-backdrop"><section className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-confirmation-title">
@@ -206,6 +235,68 @@ export function CamasPage() {
           </div>
         </section>
       ))}
+      {historyBed && (
+        <div className="modal-backdrop">
+          <section
+            className="confirmation-modal history-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bed-history-title"
+          >
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Asignaciones</p>
+                <h3 id="bed-history-title">
+                  Historial · Habitación {historyBed.habitacion} · Cama {historyBed.numero}
+                </h3>
+              </div>
+              <button
+                className="secondary-button"
+                onClick={() => setHistoryBed(null)}
+                type="button"
+              >
+                Cerrar
+              </button>
+            </div>
+            {historyLoading && <Spinner label="Cargando historial de asignaciones..." />}
+            {historyError && <ErrorAlert message={historyError} />}
+            {!historyLoading && !historyError && history.length === 0 && (
+              <EmptyState
+                title="Sin historial de asignaciones"
+                description="Esta cama todavía no tiene asignaciones registradas."
+              />
+            )}
+            {!historyLoading && !historyError && history.length > 0 && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Estudiante</th>
+                      <th>Fecha de asignación</th>
+                      <th>Fecha de finalización</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {history.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.estudianteId}</td>
+                        <td>{formatAssignmentDate(item.fechaAsignacion)}</td>
+                        <td>{item.fechaFinalizacion ? formatAssignmentDate(item.fechaFinalizacion) : '—'}</td>
+                        <td>
+                          <span className={`status history-status ${item.fechaFinalizacion ? 'history-status-previous' : 'history-status-active'}`}>
+                            {item.fechaFinalizacion ? 'Anterior' : 'Activa'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
