@@ -5,6 +5,7 @@ export const roleAccess = {
   reception: ['MONITORA', 'PORTERIA'] satisfies UserRole[],
   residents: ['ASPIRANTE_RESIDENTE', 'ACUDIENTE'] satisfies UserRole[],
   beds: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA', 'PORTERIA', 'TECNICO_MANTENIMIENTO'] satisfies UserRole[],
+  informes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA', 'TECNICO_MANTENIMIENTO', 'CONTABILIDAD'] satisfies UserRole[],
   aspirants: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION'] satisfies UserRole[],
   waitlist: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA'] satisfies UserRole[],
   contracts: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD'] satisfies UserRole[],

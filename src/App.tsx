@@ -9,6 +9,7 @@ import { AspirantesPage } from './pages/AspirantesPage';
 import { ListaEsperaPage } from './pages/ListaEsperaPage';
 import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
+import { InformesPage } from './pages/InformesPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
 import { BecasPage } from './pages/BecasPage';
@@ -108,6 +109,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/informes"
+            element={
+              <ProtectedRoute roles={roleAccess.informes}>
+                <MainLayout><InformesPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
           {/* Nueva ruta integrada desde Feature/issue-10 */}
           <Route
             path="/becas"
@@ -126,7 +135,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-
           {/* Fallbacks */}
           <Route path="/inicio" element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />
