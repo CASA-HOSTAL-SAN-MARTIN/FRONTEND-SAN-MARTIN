@@ -107,6 +107,16 @@ code { border-radius: 5px; padding: 4px 7px; color: #1e3a8a; background: #dbeafe
 .assignment-locked { margin-top: 24px; }
 .assignment-success { display: grid; gap: 5px; border-radius: 10px; margin-top: 18px; padding: 14px; color: #166534; background: #f0fdf4; font-size: .86rem; }
 .assignment-success strong { color: #14532d; }
+.maintenance-filters { align-items: end; justify-content: flex-start; margin-bottom: 22px; }
+.maintenance-filters label { min-width: 190px; }
+.maintenance-filters .secondary-button { margin-left: auto; }
+.maintenance-table-wrap .maintenance-update-cell { min-width: 245px; }
+.maintenance-update-cell select { display: block; width: 100%; margin-bottom: 8px; }
+.maintenance-update-cell .primary-button { margin-top: 0; padding: 9px 13px; }
+.maintenance-success { border-radius: 10px; margin: 0 0 16px; padding: 13px 16px; color: #166534; background: #f0fdf4; font-weight: 700; }
+.maintenance-status-pendiente { color: #92400e; background: #fef3c7; }
+.maintenance-status-en_proceso { color: #1e40af; background: #dbeafe; }
+.maintenance-status-solucionado { color: #166534; background: #dcfce7; }
 .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: #17255466; }
 .confirmation-modal { width: min(100%, 470px); border-radius: 16px; padding: 28px; background: white; box-shadow: 0 20px 50px #17255433; }
 .confirmation-modal h3 { margin: 6px 0 10px; color: #172554; }

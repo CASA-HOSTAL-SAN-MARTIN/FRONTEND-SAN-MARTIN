@@ -21,6 +21,7 @@ import { SetPasswordPage } from './pages/SetPasswordPage';
 import { MiSolicitudPage } from './pages/MiSolicitudPage';
 import { GestionSolicitudesPage } from './pages/GestionSolicitudesPage';
 import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
+import { MantenimientoPage } from './pages/MantenimientoPage';
 
 export default function App() {
   return (
@@ -123,6 +124,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.incidentes}>
                 <MainLayout><ConvivenciaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mantenimiento"
+            element={
+              <ProtectedRoute roles={roleAccess.maintenance}>
+                <MainLayout><MantenimientoPage /></MainLayout>
               </ProtectedRoute>
             }
           />

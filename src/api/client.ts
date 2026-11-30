@@ -26,6 +26,7 @@ import type {
   Incidente,
   IncidentePayload,
 } from '../types/convivencia';
+import type { EstadoTicketMantenimiento, TicketMantenimiento } from '../types/mantenimiento';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -378,6 +379,25 @@ export async function getIncidentesResidente(residenteId: string) {
   );
   if (Array.isArray(data)) return data;
   return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function getTicketsMantenimiento() {
+  const { data } = await apiClient.get<
+    TicketMantenimiento[] | { data?: TicketMantenimiento[] }
+  >('/api/mantenimiento');
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function updateTicketMantenimiento(
+  id: string,
+  estado: EstadoTicketMantenimiento,
+) {
+  const { data } = await apiClient.patch<TicketMantenimiento>(
+    `/api/mantenimiento/tickets/${encodeURIComponent(id)}`,
+    { estado },
+  );
+  return data;
 }
 
 export async function getBecas(params?: {
