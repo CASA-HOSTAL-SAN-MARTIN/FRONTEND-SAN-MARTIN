@@ -1449,6 +1449,41 @@ html { scroll-behavior: smooth; }
 .report-list-section { margin-top: 34px; }
 .report-list-section .section-heading { align-items: center; }
 .report-list-section h3 { margin: 5px 0 0; color: #172554; }
+
+/* Check-in e inventario inicial de habitaciones (Issue 13) */
+.checkin-page { max-width: 1180px; }
+.checkin-form-card { margin-bottom: 32px; }
+.checkin-form-card .primary-button { margin-top: 0; }
+.checkin-items-editor { display: grid; gap: 14px; }
+.checkin-item-row { display: grid; grid-template-columns: 1fr 1.2fr .9fr 1.2fr auto; gap: 12px; align-items: end; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; }
+.checkin-item-remove { height: 42px; }
+.checkin-fullwidth { grid-column: 1 / -1; }
+.checkin-evidencias-list { display: grid; gap: 10px; margin-top: 12px; }
+.checkin-evidencia-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 12px; align-items: end; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; }
+.checkin-file-name { margin: 0; color: #172554; font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+.checkin-min-evidence-hint { margin: 10px 0 0; color: #b45309; font-size: .82rem; font-weight: 700; }
+.checkin-signature-box { border: 1px dashed #94a3b8; border-radius: 12px; padding: 14px; background: #fff; }
+.checkin-signature-preview { display: block; min-height: 30px; margin-top: 8px; padding-bottom: 6px; border-bottom: 2px solid #1d4ed8; color: #1d4ed8; font-family: 'Segoe Script', 'Bradley Hand', cursive; font-size: 1.35rem; overflow-wrap: anywhere; }
+.checkin-summary-block { display: grid; gap: 14px; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; background: #fff; }
+.checkin-summary-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.checkin-summary-actions .primary-button,
+.checkin-summary-actions .secondary-button { margin-top: 0; }
+.checkin-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.checkin-detail-grid > div { display: grid; gap: 3px; }
+.checkin-detail-label { color: #64748b; font-size: .76rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.estado-item-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.estado-item-badge.estado-bueno { color: #15803d; background: #dcfce7; }
+.estado-item-badge.estado-regular { color: #b45309; background: #fef3c7; }
+.estado-item-badge.estado-malo { color: #b91c1c; background: #fee2e2; }
+.estado-item-badge.estado-no_aplica { color: #475569; background: #e2e8f0; }
+@media (max-width: 900px) {
+  .checkin-item-row { grid-template-columns: 1fr 1fr; }
+  .checkin-detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .checkin-item-row,
+  .checkin-evidencia-row { grid-template-columns: 1fr; }
+}
 @media (max-width: 980px) {
   .application-page { grid-template-columns: minmax(0, 1fr) minmax(470px, .95fr); }
   .application

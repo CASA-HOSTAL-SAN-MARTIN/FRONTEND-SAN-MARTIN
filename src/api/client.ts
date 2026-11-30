@@ -21,6 +21,7 @@ import type {
   EstadoBeca,
   GiroBecaPayload,
 } from '../types/becas';
+import type { CheckIn, CheckInPayload } from '../types/checkin';
 import type {
   CategoriaIncidente,
   EstadoIncidente,
@@ -518,6 +519,26 @@ export async function updateTicketMantenimiento(
   const { data } = await apiClient.patch<TicketMantenimiento>(
     `/api/mantenimiento/tickets/${encodeURIComponent(id)}`,
     { estado },
+  );
+  return data;
+}
+
+export async function createCheckIn(payload: CheckInPayload) {
+  const { data } = await apiClient.post<CheckIn>('/api/check-in', payload);
+  return data;
+}
+
+export async function getCheckIn(id: string) {
+  const { data } = await apiClient.get<CheckIn>(`/api/check-in/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function uploadEvidenciasCheckIn(id: string, files: File[]) {
+  const formData = new FormData();
+  files.forEach((file) => formData.append('evidencias', file));
+  const { data } = await apiClient.post<unknown>(
+    `/api/check-in/${encodeURIComponent(id)}/evidencias`,
+    formData,
   );
   return data;
 }
