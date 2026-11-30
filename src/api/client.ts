@@ -29,6 +29,7 @@ import type {
   IncidentePayload,
 } from '../types/convivencia';
 import type { ReporteDano, ReporteDanoPayload } from '../types/reportes-danos';
+import type { CheckIn, CheckOut, CheckOutComparacion, CheckOutPayload } from '../types/check-out';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
@@ -518,6 +519,55 @@ export async function updateTicketMantenimiento(
   const { data } = await apiClient.patch<TicketMantenimiento>(
     `/api/mantenimiento/tickets/${encodeURIComponent(id)}`,
     { estado },
+  );
+  return data;
+}
+
+export async function getCheckIns() {
+  const { data } = await apiClient.get<CheckIn[] | { data?: CheckIn[] }>('/api/check-in');
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function getCheckIn(id: string) {
+  const { data } = await apiClient.get<CheckIn>(`/api/check-in/${encodeURIComponent(id)}`);
+  return data;
+}
+
+function checkOutRequestBody(payload: CheckOutPayload, evidencia?: File, firmaSalidaFile?: File) {
+  if (!evidencia && !firmaSalidaFile) return payload;
+
+  const formData = new FormData();
+  formData.append('checkInId', payload.checkInId);
+  formData.append('fechaSalida', payload.fechaSalida);
+  if (payload.observaciones) formData.append('observaciones', payload.observaciones);
+  if (payload.firmaSalida) formData.append('firmaSalida', payload.firmaSalida);
+  formData.append('elementos', JSON.stringify(payload.elementos));
+  if (evidencia) formData.append('evidencia', evidencia);
+  if (firmaSalidaFile) formData.append('firmaSalidaFile', firmaSalidaFile);
+  return formData;
+}
+
+export async function createCheckOut(
+  payload: CheckOutPayload,
+  evidencia?: File,
+  firmaSalidaFile?: File,
+) {
+  const { data } = await apiClient.post<CheckOut>(
+    '/api/check-out',
+    checkOutRequestBody(payload, evidencia, firmaSalidaFile),
+  );
+  return data;
+}
+
+export async function getCheckOut(id: string) {
+  const { data } = await apiClient.get<CheckOut>(`/api/check-out/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function getCheckOutComparacion(id: string) {
+  const { data } = await apiClient.get<CheckOutComparacion>(
+    `/api/check-out/${encodeURIComponent(id)}/comparacion`,
   );
   return data;
 }
