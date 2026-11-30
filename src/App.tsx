@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { CamasPage } from './pages/CamasPage';
+import { MantenimientoPage } from './pages/MantenimientoPage';
 import { ContratosPage } from './pages/ContratosPage';
 import { AspirantesPage } from './pages/AspirantesPage';
 import { ListaEsperaPage } from './pages/ListaEsperaPage';
@@ -21,7 +22,6 @@ import { SetPasswordPage } from './pages/SetPasswordPage';
 import { MiSolicitudPage } from './pages/MiSolicitudPage';
 import { GestionSolicitudesPage } from './pages/GestionSolicitudesPage';
 import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
-import { MantenimientoPage } from './pages/MantenimientoPage';
 
 export default function App() {
   return (
@@ -65,6 +65,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.beds}>
                 <MainLayout><CamasPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mantenimiento"
+            element={
+              <ProtectedRoute roles={roleAccess.maintenance}>
+                <MainLayout><MantenimientoPage /></MainLayout>
               </ProtectedRoute>
             }
           />
@@ -127,15 +135,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/mantenimiento"
-            element={
-              <ProtectedRoute roles={roleAccess.maintenance}>
-                <MainLayout><MantenimientoPage /></MainLayout>
-              </ProtectedRoute>
-            }
-          />
-
           {/* Fallbacks */}
           <Route path="/inicio" element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />
