@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
+import { ReportesDanosPage } from './pages/ReportesDanosPage';
 import { BecasPage } from './pages/BecasPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MainLayout } from './layouts/MainLayout';
@@ -21,7 +22,6 @@ import { SetPasswordPage } from './pages/SetPasswordPage';
 import { MiSolicitudPage } from './pages/MiSolicitudPage';
 import { GestionSolicitudesPage } from './pages/GestionSolicitudesPage';
 import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
-import { ReportesDanosPage } from './pages/ReportesDanosPage';
 
 export default function App() {
   return (
@@ -41,6 +41,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.residents}>
                 <MainLayout><MiSolicitudPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reportes-danos"
+            element={
+              <ProtectedRoute roles={roleAccess.damageReports}>
+                <MainLayout><ReportesDanosPage /></MainLayout>
               </ProtectedRoute>
             }
           />
@@ -127,15 +135,6 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/reportes-danos"
-            element={
-              <ProtectedRoute roles={roleAccess.damageReports}>
-                <MainLayout><ReportesDanosPage /></MainLayout>
-              </ProtectedRoute>
-            }
-          />
-
           {/* Fallbacks */}
           <Route path="/inicio" element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />

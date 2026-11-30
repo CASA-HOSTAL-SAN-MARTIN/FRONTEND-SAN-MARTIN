@@ -11,8 +11,8 @@ const moduleLinks = [
   { to: '/camas', label: 'Camas', roles: roleAccess.beds },
   { to: '/contratos', label: 'Contratos', roles: roleAccess.contracts },
   { to: '/becas', label: 'Becas', roles: roleAccess.becas },
-  { to: '/convivencia', label: 'Convivencia', roles: roleAccess.incidentes },
   { to: '/reportes-danos', label: 'Reportar daño', roles: roleAccess.damageReports },
+  { to: '/convivencia', label: 'Convivencia', roles: roleAccess.incidentes },
 ];
 
 export function MainLayout({ children }: { children: ReactNode }) {
