@@ -13,6 +13,7 @@ import { PagosPage } from './pages/PagosPage';
 import { InformesPage } from './pages/InformesPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
+import { ReportesDanosPage } from './pages/ReportesDanosPage';
 import { BecasPage } from './pages/BecasPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MainLayout } from './layouts/MainLayout';
@@ -42,6 +43,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.residents}>
                 <MainLayout><MiSolicitudPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reportes-danos"
+            element={
+              <ProtectedRoute roles={roleAccess.damageReports}>
+                <MainLayout><ReportesDanosPage /></MainLayout>
               </ProtectedRoute>
             }
           />

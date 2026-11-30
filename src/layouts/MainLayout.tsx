@@ -13,6 +13,7 @@ const moduleLinks = [
   { to: '/contratos', label: 'Contratos', roles: roleAccess.contracts },
   { to: '/informes', label: 'Informes', roles: roleAccess.informes },
   { to: '/becas', label: 'Becas', roles: roleAccess.becas },
+  { to: '/reportes-danos', label: 'Reportar daño', roles: roleAccess.damageReports },
   { to: '/convivencia', label: 'Convivencia', roles: roleAccess.incidentes },
 ];
 
