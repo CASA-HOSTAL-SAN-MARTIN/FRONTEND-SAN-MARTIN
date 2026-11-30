@@ -13,6 +13,7 @@ import { PagosPage } from './pages/PagosPage';
 import { InformesPage } from './pages/InformesPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
+import { CheckInPage } from './pages/CheckInPage';
 import { ReportesDanosPage } from './pages/ReportesDanosPage';
 import { BecasPage } from './pages/BecasPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -150,6 +151,15 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.incidentes}>
                 <MainLayout><ConvivenciaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          {/* Nueva ruta integrada desde Feature/issue-13 */}
+          <Route
+            path="/check-in"
+            element={
+              <ProtectedRoute roles={roleAccess.checkin}>
+                <MainLayout><CheckInPage /></MainLayout>
               </ProtectedRoute>
             }
           />
