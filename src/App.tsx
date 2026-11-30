@@ -15,6 +15,7 @@ import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
 import { CheckInPage } from './pages/CheckInPage';
 import { ReportesDanosPage } from './pages/ReportesDanosPage';
+import { CheckOutPage } from './pages/CheckOutPage';
 import { BecasPage } from './pages/BecasPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { MainLayout } from './layouts/MainLayout';
@@ -84,6 +85,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={roleAccess.maintenance}>
                 <MainLayout><MantenimientoPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/check-out"
+            element={
+              <ProtectedRoute roles={roleAccess.checkOut}>
+                <MainLayout><CheckOutPage /></MainLayout>
               </ProtectedRoute>
             }
           />

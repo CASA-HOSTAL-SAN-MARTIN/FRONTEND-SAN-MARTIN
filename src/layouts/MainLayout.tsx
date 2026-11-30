@@ -11,6 +11,7 @@ const moduleLinks = [
   { to: '/camas', label: 'Camas', roles: roleAccess.beds },
   { to: '/check-in', label: 'Check-in', roles: roleAccess.checkin },
   { to: '/mantenimiento', label: 'Mantenimiento', roles: roleAccess.maintenance },
+  { to: '/check-out', label: 'Check-out', roles: roleAccess.checkOut },
   { to: '/contratos', label: 'Contratos', roles: roleAccess.contracts },
   { to: '/informes', label: 'Informes', roles: roleAccess.informes },
   { to: '/becas', label: 'Becas', roles: roleAccess.becas },

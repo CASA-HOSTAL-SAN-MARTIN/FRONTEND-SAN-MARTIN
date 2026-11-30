@@ -59,6 +59,7 @@ export type HistorialAsignacion = {
 export * from './aspirantes';
 export * from './auth';
 export * from './becas';
+export * from './check-out';
 export * from './checkin';
 export * from './convivencia';
 export * from './contratos';
