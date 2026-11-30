@@ -4,11 +4,13 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
 import { CamasPage } from './pages/CamasPage';
+import { MantenimientoPage } from './pages/MantenimientoPage';
 import { ContratosPage } from './pages/ContratosPage';
 import { AspirantesPage } from './pages/AspirantesPage';
 import { ListaEsperaPage } from './pages/ListaEsperaPage';
 import { LoginPage } from './pages/LoginPage';
 import { PagosPage } from './pages/PagosPage';
+import { InformesPage } from './pages/InformesPage';
 import { EstadoCuentaPage } from './pages/EstadoCuentaPage';
 import { ConvivenciaPage } from './pages/ConvivenciaPage';
 import { ReportesDanosPage } from './pages/ReportesDanosPage';
@@ -77,6 +79,14 @@ export default function App() {
             }
           />
           <Route
+            path="/mantenimiento"
+            element={
+              <ProtectedRoute roles={roleAccess.maintenance}>
+                <MainLayout><MantenimientoPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/contratos"
             element={
               <ProtectedRoute roles={roleAccess.contracts}>
@@ -114,6 +124,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MainLayout><EstadoCuentaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/informes"
+            element={
+              <ProtectedRoute roles={roleAccess.informes}>
+                <MainLayout><InformesPage /></MainLayout>
               </ProtectedRoute>
             }
           />

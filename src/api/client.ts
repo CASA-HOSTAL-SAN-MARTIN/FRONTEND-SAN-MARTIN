@@ -6,12 +6,14 @@ import type {
   Asignacion,
   Cama,
   EntradaListaEspera,
+  HistorialAsignacion,
   Solicitud,
   SolicitudPayload,
   SolicitudEstado,
 } from '../types';
 import type { Contrato, ContratoPayload } from '../types/contratos';
 import type { EstadoPago, Pago, PagoPayload, TipoPago } from '../types/pagos';
+import type { EstadoTicketMantenimiento, TicketMantenimiento } from '../types/mantenimiento';
 import type {
   Beca,
   BecaPayload,
@@ -116,6 +118,13 @@ export async function getCamas() {
 
 export async function createAsignacion(payload: { estudianteId: string; camaId: string }) {
   const { data } = await apiClient.post<Asignacion>('/api/asignaciones', payload);
+  return data;
+}
+
+export async function getHistorialCama(camaId: string) {
+  const { data } = await apiClient.get<HistorialAsignacion[]>(
+    `/api/camas/${encodeURIComponent(camaId)}/historial`,
+  );
   return data;
 }
 
@@ -373,6 +382,26 @@ export async function createIncidente(payload: IncidentePayload, evidencia?: Fil
   return data;
 }
 
+export async function getInformeOcupacion() {
+  const { data } = await apiClient.get<unknown>('/api/informes/ocupacion');
+  return data;
+}
+
+export async function getInformePagos() {
+  const { data } = await apiClient.get<unknown>('/api/informes/pagos');
+  return data;
+}
+
+export async function getInformeConvivencia() {
+  const { data } = await apiClient.get<unknown>('/api/informes/convivencia');
+  return data;
+}
+
+export async function getInformeMantenimiento() {
+  const { data } = await apiClient.get<unknown>('/api/informes/mantenimiento');
+  return data;
+}
+
 export async function getIncidentesResidente(residenteId: string) {
   const { data } = await apiClient.get<Incidente[] | { data?: Incidente[] }>(
     `/api/residentes/${encodeURIComponent(residenteId)}/incidentes`,
@@ -472,4 +501,23 @@ export async function conciliarBeca(
     observacionesConciliacion: payload.observaciones,
     conciliadoPor,
   });
+}
+
+export async function getTicketsMantenimiento() {
+  const { data } = await apiClient.get<
+    TicketMantenimiento[] | { data?: TicketMantenimiento[] }
+  >('/api/mantenimiento');
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data.data) ? data.data : [];
+}
+
+export async function updateTicketMantenimiento(
+  id: string,
+  estado: EstadoTicketMantenimiento,
+) {
+  const { data } = await apiClient.patch<TicketMantenimiento>(
+    `/api/mantenimiento/tickets/${encodeURIComponent(id)}`,
+    { estado },
+  );
+  return data;
 }
