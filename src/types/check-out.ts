@@ -16,7 +16,7 @@ export type CheckInResumen = {
   observacionesGenerales?: string | null;
   elementos?: ElementoInventario[];
   items?: Array<{ nombre?: string; elemento?: string; estado?: string; cantidad?: number; observacion?: string; observaciones?: string }>;
-  evidencias?: Array<{ id?: string; url?: string; nombre?: string }>;
+  evidencias?: Array<{ id?: string; url?: string | null; nombre?: string }>;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -67,7 +67,7 @@ export type CheckOut = {
   observaciones?: string | null;
   firmaSalida?: string | null;
   elementos?: ElementoInventario[];
-  evidencias?: Array<{ id?: string; url?: string; nombre?: string }>;
+  evidencias?: Array<{ id?: string; url?: string | null; nombre?: string }>;
   deposito?: DepositoInfo | null;
   createdAt?: string;
   updatedAt?: string;
@@ -77,7 +77,7 @@ export type CheckOutComparacion = {
   id?: string;
   checkInId?: string;
   checkOutId?: string;
-  checkIn?: CheckIn | null;
+  checkIn?: CheckInResumen | null;
   checkOut?: CheckOut | null;
   elementos?: ElementoComparacion[];
   diferencias?: ElementoComparacion[];

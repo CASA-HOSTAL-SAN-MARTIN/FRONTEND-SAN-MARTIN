@@ -74,7 +74,11 @@ export function Navbar() {
           {/* Navegación Desktop */}
           <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Navegación principal">
             {NAV_ITEMS.map((item) => {
-              if (item.requiredRoles && user && !item.requiredRoles.includes(user.rol)) {
+              if (
+              item.requiredRoles &&
+              user &&
+              !item.requiredRoles.some((role) => user.roles.includes(role))
+            ) {
                 return null;
               }
               return (
@@ -104,14 +108,16 @@ export function Navbar() {
                   className="w-7 h-7 rounded-full bg-blue-700 text-white font-bold text-xs flex items-center justify-center"
                   aria-hidden="true"
                 >
-                  {user.nombre.charAt(0).toUpperCase()}
+                  {(user.nombre ?? user.nombreCompleto ?? user.correo ?? 'U')
+                    .charAt(0)
+                    .toUpperCase()}
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="text-xs font-bold text-slate-800 leading-tight max-w-[120px] truncate">
                     {user.nombre}
                   </span>
                   <span className="text-[10px] font-semibold text-blue-700 uppercase tracking-wider leading-none">
-                    {user.rol}
+                    {user.roles.join(', ')}
                   </span>
                 </div>
                 <button
@@ -157,7 +163,11 @@ export function Navbar() {
           aria-label="Menú móvil"
         >
           {NAV_ITEMS.map((item) => {
-            if (item.requiredRoles && user && !item.requiredRoles.includes(user.rol)) {
+            if (
+              item.requiredRoles &&
+              user &&
+              !item.requiredRoles.some((role) => user.roles.includes(role))
+            ) {
               return null;
             }
             return (
@@ -182,7 +192,9 @@ export function Navbar() {
               <div className="flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="text-sm font-bold text-slate-800">{user.nombre}</span>
-                  <span className="text-xs text-blue-700 font-semibold">{user.rol}</span>
+                  <span className="text-xs text-blue-700 font-semibold">
+                    {user.roles.join(', ')}
+                  </span>
                 </div>
                 <button
                   type="button"

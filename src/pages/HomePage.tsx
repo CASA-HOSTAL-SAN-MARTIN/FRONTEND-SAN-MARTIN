@@ -124,7 +124,7 @@ export function HomePage() {
           <div className="header-actions">
             <div className="user-nav-chip">
               <span className="user-nav-name">{user.nombre}</span>
-              <span className="role-tag">{user.rol}</span>
+              <span className="role-tag">{user.roles.join(', ')}</span>
               <button
                 type="button"
                 className="logout-nav-btn"
@@ -142,13 +142,13 @@ export function HomePage() {
           <p className="eyebrow">Bienvenido al Sistema de Gestión</p>
           <h2>Casa Estudiantil San Martín</h2>
           <p>
-            Hola, {user.nombre}. Selecciona uno de los módulos a continuación según tus responsabilidades de {user.rol}.
+            Hola, {user.nombre}. Selecciona uno de los módulos a continuación según tus responsabilidades de {user.roles.join(', ')}.
           </p>
         </section>
 
         <section className="home-modules-grid">
           {MODULES.map((mod) => {
-            const isAllowed = mod.roles.includes(user.rol);
+            const isAllowed = mod.roles.some((role) => user.roles.includes(role));
             return (
               <div
                 key={mod.path}
