@@ -1,5 +1,4 @@
 import { Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './auth/AuthContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
 import { SolicitudesPage } from './pages/SolicitudesPage';
@@ -30,8 +29,7 @@ import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <Routes>
+      <Routes>
           {/* Rutas públicas */}
           <Route path="/" element={<HomePage />} />
           <Route path="/solicitar-cupo" element={<SolicitudesPage />} />
@@ -176,7 +174,6 @@ export default function App() {
           <Route path="/inicio" element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </AuthProvider>
     </ErrorBoundary>
   );
 }
