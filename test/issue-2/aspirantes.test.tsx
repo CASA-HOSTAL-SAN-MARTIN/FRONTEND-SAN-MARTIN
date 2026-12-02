@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAspirante, getAspirante, updateAspirante } from '../../src/api/client';
+import { createAspirante, getAspirantes, updateAspirante } from '../../src/api/client';
 import { AspirantesPage } from '../../src/pages/AspirantesPage';
 import type { Aspirante } from '../../src/types';
 
 vi.mock('../../src/api/client', () => ({
   createAspirante: vi.fn(),
-  getAspirante: vi.fn(),
+  getAspirantes: vi.fn(),
   updateAspirante: vi.fn(),
 }));
 
@@ -52,12 +52,23 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     vi.clearAllMocks();
     localStorage.clear();
     vi.mocked(createAspirante).mockResolvedValue(mockAspiranteMenor);
-    vi.mocked(getAspirante).mockResolvedValue(mockAspiranteMenor);
+    vi.mocked(getAspirantes).mockResolvedValue([mockAspiranteMenor]);
     vi.mocked(updateAspirante).mockResolvedValue({
       ...mockAspiranteMenor,
       nombreCompleto: 'Carlos Rodríguez Actualizado',
       promedio: 4.8,
     });
+  });
+
+  it('mantiene clara la función del módulo sin avisos ni controles de borrador', () => {
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: 'Gestión de aspirantes' })).toBeInTheDocument();
+    expect(screen.getByText(/Registra la ficha de una persona aspirante/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ir al formulario/i })).toBeInTheDocument();
+    expect(screen.queryByText(/¿Cuál es la diferencia\?/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Guardar borrador|Guardar avance|Cargar borrador/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
   });
 
   it('organiza el formulario en secciones técnicas (personales, académicos, socioeconómicos) y exige campos requeridos', () => {
@@ -93,24 +104,6 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     expect(screen.queryByText(/Aspirante menor de 18 años detectado/i)).not.toBeInTheDocument();
   });
 
-  it('permite guardar y cargar un borrador parcial usando almacenamiento local', () => {
-    renderPage();
-
-    fireEvent.change(screen.getByLabelText('Nombre completo *'), { target: { value: 'Aspirante Borrador' } });
-    fireEvent.change(screen.getByLabelText('Número de documento *'), { target: { value: 'TI-55555' } });
-
-    fireEvent.click(screen.getByRole('button', { name: /Guardar borrador/i }));
-
-    expect(screen.getByRole('status')).toHaveTextContent(/Borrador guardado localmente/i);
-    expect(localStorage.getItem('aspirante_form_draft')).toContain('Aspirante Borrador');
-
-    // Limpiar el campo y recuperarlo mediante "Cargar borrador"
-    fireEvent.change(screen.getByLabelText('Nombre completo *'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /Cargar borrador/i }));
-
-    expect(screen.getByLabelText('Nombre completo *')).toHaveValue('Aspirante Borrador');
-  });
-
   it('registra un aspirante mediante POST /api/aspirantes y muestra el identificador', async () => {
     renderPage();
 
@@ -133,27 +126,25 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     expect(screen.getByText(mockAspiranteMenor.id)).toBeInTheDocument();
   });
 
-  it('permite consultar un aspirante por identificador, precargar sus datos y realizar una edición controlada con PUT', async () => {
+  it('busca fichas por documento, abre su información y permite editarlas', async () => {
     renderPage();
 
-    // Ir a pestaña de consulta
-    fireEvent.click(screen.getByRole('button', { name: /Consultar y editar/i }));
-    fireEvent.change(screen.getByLabelText('Identificador del aspirante *'), {
-      target: { value: mockAspiranteMenor.id },
+    fireEvent.click(screen.getByRole('button', { name: /Directorio de aspirantes/i }));
+    await screen.findByText(mockAspiranteMenor.nombreCompleto);
+    fireEvent.change(screen.getByLabelText('Buscar ficha'), {
+      target: { value: mockAspiranteMenor.numDoc },
     });
-    fireEvent.submit(screen.getByRole('button', { name: 'Consultar' }).closest('form')!);
 
-    await waitFor(() => expect(getAspirante).toHaveBeenCalledWith(mockAspiranteMenor.id));
-    expect(await screen.findByText(mockAspiranteMenor.nombreCompleto)).toBeInTheDocument();
+    expect(screen.getByText(`Documento: ${mockAspiranteMenor.numDoc}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Información' }));
+    expect(screen.getByRole('heading', { name: 'Carlos Rodríguez' })).toBeInTheDocument();
+    expect(screen.getByText('Menor de edad')).toBeInTheDocument();
 
-    // Click en Editar información
-    fireEvent.click(screen.getByRole('button', { name: /Editar información/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar ficha de Carlos Rodríguez' }));
 
-    // Verifica que precarga los datos en el formulario
     expect(screen.getByLabelText('Nombre completo *')).toHaveValue(mockAspiranteMenor.nombreCompleto);
     expect(screen.getByLabelText('Promedio académico acumulado *')).toHaveValue(4.5);
 
-    // Modificar datos y guardar
     fireEvent.change(screen.getByLabelText('Nombre completo *'), {
       target: { value: 'Carlos Rodríguez Actualizado' },
     });
@@ -181,15 +172,9 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
   it('registra en el historial de modificaciones los cambios tras una edición', async () => {
     renderPage();
 
-    // Cargar aspirante en edición
-    fireEvent.click(screen.getByRole('button', { name: /Consultar y editar/i }));
-    fireEvent.change(screen.getByLabelText('Identificador del aspirante *'), {
-      target: { value: mockAspiranteMenor.id },
-    });
-    fireEvent.submit(screen.getByRole('button', { name: 'Consultar' }).closest('form')!);
-
+    fireEvent.click(screen.getByRole('button', { name: /Directorio de aspirantes/i }));
     await screen.findByText(mockAspiranteMenor.nombreCompleto);
-    fireEvent.click(screen.getByRole('button', { name: /Editar información/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar ficha de Carlos Rodríguez' }));
 
     // Cambiar promedio
     fireEvent.change(screen.getByLabelText('Promedio académico acumulado *'), {

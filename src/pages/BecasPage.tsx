@@ -194,9 +194,9 @@ export function BecasPage() {
 
       if (searchQuery.trim()) {
         const query = searchQuery.trim().toLowerCase();
-        const matchesName = beca.estudianteNombre.toLowerCase().includes(query);
-        const matchesDoc = beca.numeroDocumento.toLowerCase().includes(query);
-        const matchesEntidad = beca.entidadOtorgante.toLowerCase().includes(query);
+        const matchesName = (beca.estudianteNombre ?? '').toLowerCase().includes(query);
+        const matchesDoc = (beca.numeroDocumento ?? '').toLowerCase().includes(query);
+        const matchesEntidad = (beca.entidadOtorgante ?? beca.entidadFinanciadora ?? '').toLowerCase().includes(query);
         if (!matchesName && !matchesDoc && !matchesEntidad) return false;
       }
 
@@ -368,7 +368,7 @@ export function BecasPage() {
       return;
     }
     const docQuery = documentoConsulta.trim().toLowerCase();
-    const resultados = becas.filter((b) => b.numeroDocumento.toLowerCase() === docQuery);
+    const resultados = becas.filter((b) => (b.numeroDocumento ?? '').toLowerCase() === docQuery);
     setBecasConsulta(resultados);
   }
 
@@ -682,10 +682,20 @@ export function BecasPage() {
                 </select>
               </label>
             </div>
+            {(searchQuery || filterTipo !== 'todos' || filterEstado !== 'todos') && (
+              <button
+                className="secondary-button"
+                onClick={() => { setSearchQuery(''); setFilterTipo('todos'); setFilterEstado('todos'); }}
+                type="button"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
 
           {/* Tabla de Becas */}
           <div className="payment-table-container">
+            {!loading && <p className="admin-result-count">{filteredBecas.length} {filteredBecas.length === 1 ? 'resultado' : 'resultados'}</p>}
             {filteredBecas.length === 0 ? (
               <div className="empty-state">
                 <strong>No se encontraron becas registradas.</strong>

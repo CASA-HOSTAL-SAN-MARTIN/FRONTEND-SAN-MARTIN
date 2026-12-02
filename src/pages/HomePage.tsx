@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { roleAccess } from '../auth/roleAccess';
 import type { UserRole } from '../types';
 
 type IconName =
@@ -111,6 +112,10 @@ export function HomePage() {
       block: 'start',
     });
   };
+
+  if (roleAccess.admin.some((role) => user?.roles.includes(role))) {
+    return <Navigate to="/panel" replace />;
+  }
 
   // ============ Vista autenticada: dashboard de módulos ============
   if (isAuthenticated && user) {

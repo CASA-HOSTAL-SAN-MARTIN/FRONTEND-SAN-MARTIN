@@ -5,6 +5,7 @@ import type {
   AspirantePayload,
   Asignacion,
   Cama,
+  CamaEstado,
   EntradaListaEspera,
   HistorialAsignacion,
   Solicitud,
@@ -21,7 +22,7 @@ import type {
   EstadoBeca,
   GiroBecaPayload,
 } from '../types/becas';
-import type { CheckIn, CheckInPayload } from '../types/checkin';
+import type { CheckIn, CheckInPayload, EstadoItemInventario } from '../types/checkin';
 import type {
   CategoriaIncidente,
   EstadoIncidente,
@@ -113,9 +114,49 @@ export async function setPassword(token: string, contrasena: string) {
   return data;
 }
 
+type CamaApiRecord = {
+  id: string;
+  estado: string;
+  habitacion: string | { id: string; numero: number };
+  piso?: number;
+  numero?: number | string;
+  motivoBloqueo?: string | null;
+};
+
+function normalizeCamaEstado(estado: string): CamaEstado {
+  const normalized = estado.toLocaleLowerCase('es');
+  if (normalized === 'ocupado' || normalized === 'ocupada') return 'ocupada';
+  if (normalized === 'bloqueado' || normalized === 'bloqueada') return 'bloqueada';
+  if (normalized === 'disponible') return 'disponible';
+  throw new Error(`El servidor devolvió un estado de cama no válido: ${estado}.`);
+}
+
 export async function getCamas() {
-  const { data } = await apiClient.get<Cama[]>('/api/camas');
-  return data;
+  const { data } = await apiClient.get<CamaApiRecord[]>('/api/camas');
+  const bedsByRoom = new Map<string, number>();
+
+  return data.map((cama): Cama => {
+    const roomNumber = typeof cama.habitacion === 'object'
+      ? cama.habitacion.numero
+      : Number(cama.habitacion);
+    if (!Number.isInteger(roomNumber) || roomNumber < 1 || roomNumber > 24) {
+      throw new Error(`El servidor devolvió una habitación no válida para la cama ${cama.id}.`);
+    }
+
+    const habitacion = String(roomNumber);
+    const bedNumber = (bedsByRoom.get(habitacion) ?? 0) + 1;
+    bedsByRoom.set(habitacion, bedNumber);
+
+    return {
+      id: cama.id,
+      // The 24 numbered rooms span three floors, with eight rooms per floor.
+      piso: cama.piso ?? Math.ceil(roomNumber / 8),
+      habitacion,
+      numero: String(cama.numero ?? bedNumber),
+      estado: normalizeCamaEstado(cama.estado),
+      motivoBloqueo: cama.motivoBloqueo,
+    };
+  });
 }
 
 export async function createAsignacion(payload: { estudianteId: string; camaId: string }) {
@@ -297,12 +338,17 @@ export async function logout(): Promise<void> {
 }
 
 export async function getPerfil(): Promise<import('../types/auth').User> {
-  const { data } = await apiClient.get<import('../types/auth').User>('/api/auth/perfil');
+  const { data } = await apiClient.get<import('../types/auth').User>('/api/auth/me');
   return data;
 }
 
 export async function createAspirante(payload: AspirantePayload) {
   const { data } = await apiClient.post<Aspirante>('/api/aspirantes', payload);
+  return data;
+}
+
+export async function getAspirantes() {
+  const { data } = await apiClient.get<Aspirante[]>('/api/aspirantes');
   return data;
 }
 
@@ -314,7 +360,7 @@ export async function getAspirante(id: string) {
 }
 
 export async function updateAspirante(id: string, payload: AspirantePayload) {
-  const { data } = await apiClient.patch<Aspirante>(
+  const { data } = await apiClient.put<Aspirante>(
     `/api/aspirantes/${encodeURIComponent(id)}`,
     payload,
   );
@@ -424,20 +470,32 @@ function reporteDanoRequestBody(payload: ReporteDanoPayload, evidencia?: File) {
   return formData;
 }
 
+type ReporteDanoApiResponse = Omit<ReporteDano, 'habitacion'> & {
+  habitacion?: string;
+  ubicacion?: string;
+};
+
+function normalizeReporteDano(report: ReporteDanoApiResponse): ReporteDano {
+  const habitacion = report.habitacion ?? report.ubicacion;
+  if (!habitacion) throw new Error('La API devolvió un reporte de daño sin habitación.');
+  return { ...report, habitacion };
+}
+
 export async function getReportesDanos() {
-  const { data } = await apiClient.get<ReporteDano[] | { data?: ReporteDano[] }>(
-    '/api/reportes-danos',
+  const { data } = await apiClient.get<ReporteDanoApiResponse[] | { data?: ReporteDanoApiResponse[] }>(
+    '/api/reportes-danos/tickets',
   );
-  if (Array.isArray(data)) return data;
-  return Array.isArray(data.data) ? data.data : [];
+  if (Array.isArray(data)) return data.map(normalizeReporteDano);
+  if (Array.isArray(data.data)) return data.data.map(normalizeReporteDano);
+  throw new Error('La API devolvió una respuesta inválida al listar los reportes de daños.');
 }
 
 export async function createReporteDano(payload: ReporteDanoPayload, evidencia?: File) {
-  const { data } = await apiClient.post<ReporteDano>(
-    '/api/reportes-danos',
+  const { data } = await apiClient.post<ReporteDanoApiResponse>(
+    '/api/reportes-danos/tickets',
     reporteDanoRequestBody(payload, evidencia),
   );
-  return data;
+  return normalizeReporteDano(data);
 }
 
 export async function getBecas(params?: {
@@ -524,30 +582,112 @@ export async function updateTicketMantenimiento(
   return data;
 }
 
+type CheckInApiItem = {
+  id: string;
+  ambiente?: string | null;
+  nombre?: string;
+  elemento?: string;
+  estado: string;
+  observaciones?: string | null;
+  observacion?: string | null;
+};
+
+type CheckInApiEvidence = {
+  id?: string;
+  url?: string | null;
+  nombre?: string;
+  nombreArchivo?: string | null;
+  ambiente?: string;
+  descripcion?: string | null;
+};
+
+type CheckInApiResponse = {
+  id: string;
+  estudianteId: string;
+  habitacion?: string;
+  habitacionId?: string;
+  camaId?: string | null;
+  fechaIngreso: string;
+  items?: CheckIn['items'];
+  elementos?: CheckInApiItem[];
+  evidencias?: CheckInApiEvidence[];
+  observacionesGenerales?: string | null;
+  observaciones?: string | null;
+  firma?: string | null;
+  creadoPor?: string | null;
+  fechaRegistro?: string;
+  createdAt?: string;
+};
+
+function normalizeCheckIn(data: CheckInApiResponse): CheckIn {
+  const habitacion = data.habitacion ?? data.habitacionId;
+  if (!habitacion) throw new Error('La API devolvió un check-in sin habitación.');
+
+  const isInventoryState = (state: string): state is EstadoItemInventario =>
+    state === 'bueno' || state === 'regular' || state === 'malo' || state === 'no_aplica';
+  const items = data.items ?? (data.elementos ?? []).map((item) => {
+    const nombre = item.elemento ?? item.nombre;
+    if (!nombre) throw new Error('La API devolvió un elemento de inventario sin nombre.');
+    if (!isInventoryState(item.estado)) {
+      throw new Error(`La API devolvió un estado de inventario desconocido: ${item.estado}.`);
+    }
+    return {
+      id: item.id,
+      ambiente: item.ambiente ?? '',
+      elemento: nombre,
+      estado: item.estado,
+      observacion: item.observacion ?? item.observaciones ?? undefined,
+    };
+  });
+
+  return {
+    ...data,
+    habitacion,
+    camaId: data.camaId ?? undefined,
+    items,
+    evidencias: (data.evidencias ?? []).map((evidence) => ({
+      id: evidence.id,
+      url: evidence.url,
+      nombre: evidence.nombre ?? evidence.nombreArchivo ?? evidence.url ?? 'Evidencia fotográfica',
+      ambiente: evidence.ambiente ?? evidence.descripcion ?? undefined,
+    })),
+    observacionesGenerales: data.observacionesGenerales ?? data.observaciones ?? undefined,
+    firma: data.firma ?? '',
+    creadoPor: data.creadoPor ?? undefined,
+    fechaRegistro: data.fechaRegistro ?? data.createdAt,
+  };
+}
+
 export async function getCheckIns() {
-  const { data } = await apiClient.get<CheckIn[] | { data?: CheckIn[] }>('/api/check-in');
-  if (Array.isArray(data)) return data;
-  return Array.isArray(data.data) ? data.data : [];
+  const { data } = await apiClient.get<CheckInApiResponse[] | { data?: CheckInApiResponse[] }>('/api/check-in');
+  if (Array.isArray(data)) return data.map(normalizeCheckIn);
+  if (Array.isArray(data.data)) return data.data.map(normalizeCheckIn);
+  throw new Error('La API devolvió una respuesta inválida al listar los check-ins.');
 }
 
 export async function createCheckIn(payload: CheckInPayload) {
-  const { data } = await apiClient.post<CheckIn>('/api/check-in', payload);
-  return data;
+  const { data } = await apiClient.post<CheckInApiResponse>('/api/check-in', payload);
+  return normalizeCheckIn(data);
 }
 
 export async function getCheckIn(id: string) {
-  const { data } = await apiClient.get<CheckIn>(`/api/check-in/${encodeURIComponent(id)}`);
-  return data;
+  const { data } = await apiClient.get<CheckInApiResponse>(`/api/check-in/${encodeURIComponent(id)}`);
+  return normalizeCheckIn(data);
 }
 
 export async function uploadEvidenciasCheckIn(id: string, files: File[]) {
   const formData = new FormData();
   files.forEach((file) => formData.append('evidencias', file));
-  const { data } = await apiClient.post<unknown>(
+  const { data } = await apiClient.post<CheckInApiEvidence[]>(
     `/api/check-in/${encodeURIComponent(id)}/evidencias`,
     formData,
   );
-  return data;
+  return data.map((evidence) => ({
+    id: evidence.id,
+    url: evidence.url,
+    nombre: evidence.nombre ?? evidence.nombreArchivo ?? evidence.url ?? 'Evidencia fotográfica',
+    ambiente: evidence.ambiente ?? evidence.descripcion ?? undefined,
+  }));
 }
 
 function checkOutRequestBody(payload: CheckOutPayload, evidencia?: File, firmaSalidaFile?: File) {

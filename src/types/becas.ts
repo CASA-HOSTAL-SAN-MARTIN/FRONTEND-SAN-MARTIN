@@ -42,8 +42,32 @@ export type MovimientoBeca = {
   responsable?: string | null;
 };
 
-export type Beca = BecaPayload & {
+export type Beca = Omit<
+  BecaPayload,
+  | 'estudianteNombre'
+  | 'numeroDocumento'
+  | 'estudianteId'
+  | 'programaAcademico'
+  | 'universidad'
+  | 'entidadOtorgante'
+  | 'porcentajeCobertura'
+  | 'fechaInicio'
+  | 'fechaFin'
+  | 'observaciones'
+> & {
   id: string;
+  estudianteNombre: string | null;
+  numeroDocumento: string | null;
+  estudianteId?: string | null;
+  programaAcademico?: string | null;
+  universidad?: string | null;
+  residenteId?: string | null;
+  entidadFinanciadora?: string | null;
+  entidadOtorgante: string | null;
+  porcentajeCobertura?: number | null;
+  fechaInicio: string | null;
+  fechaFin?: string | null;
+  observaciones?: string | null;
   estado: EstadoBeca;
   registradoPor?: string | null;
   fechaRegistro: string;

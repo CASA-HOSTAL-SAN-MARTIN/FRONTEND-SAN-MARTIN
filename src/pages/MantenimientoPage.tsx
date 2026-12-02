@@ -38,6 +38,7 @@ export function MantenimientoPage() {
   const [tickets, setTickets] = useState<TicketMantenimiento[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos');
   const [priorityFilter, setPriorityFilter] = useState('todos');
+  const [searchTerm, setSearchTerm] = useState('');
   const [draftStatuses, setDraftStatuses] = useState<Record<string, EstadoTicketMantenimiento>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -69,9 +70,17 @@ export function MantenimientoPage() {
     () => tickets.filter((ticket) => (
       (statusFilter === 'todos' || normalizeStatus(ticket.estado) === statusFilter)
       && (priorityFilter === 'todos' || ticket.prioridad.toLowerCase() === priorityFilter.toLowerCase())
+      && (!searchTerm.trim() || `${ticket.id} ${ticket.ubicacion} ${ticket.descripcion}`.toLocaleLowerCase('es').includes(searchTerm.trim().toLocaleLowerCase('es')))
     )),
-    [priorityFilter, statusFilter, tickets],
+    [priorityFilter, searchTerm, statusFilter, tickets],
   );
+  const hasFilters = statusFilter !== 'todos' || priorityFilter !== 'todos' || searchTerm.trim().length > 0;
+
+  function clearFilters() {
+    setStatusFilter('todos');
+    setPriorityFilter('todos');
+    setSearchTerm('');
+  }
 
   async function saveStatus(ticket: TicketMantenimiento) {
     const id = ticketKey(ticket);
@@ -139,11 +148,19 @@ export function MantenimientoPage() {
             ))}
           </select>
         </label>
-        <button className="secondary-button" disabled={loading} onClick={() => void loadTickets()} type="button">
-          {loading ? 'Actualizando...' : 'Actualizar'}
-        </button>
+        <label>
+          Buscar ticket
+          <input onChange={(event) => setSearchTerm(event.target.value)} placeholder="ID, ubicación o descripción" value={searchTerm} />
+        </label>
+        <div className="maintenance-filter-actions">
+          {hasFilters && <button className="link-button" onClick={clearFilters} type="button">Limpiar filtros</button>}
+          <button className="secondary-button" disabled={loading} onClick={() => void loadTickets()} type="button">
+            {loading ? 'Actualizando...' : 'Actualizar'}
+          </button>
+        </div>
       </section>
 
+      {!loading && !loadError && <p className="admin-result-count" aria-live="polite">{filteredTickets.length} {filteredTickets.length === 1 ? 'ticket visible' : 'tickets visibles'}</p>}
       {actionError && <ErrorAlert message={actionError} />}
       {successMessage && <p className="maintenance-success" role="status">{successMessage}</p>}
       {loading && <Spinner label="Cargando tickets de mantenimiento..." />}

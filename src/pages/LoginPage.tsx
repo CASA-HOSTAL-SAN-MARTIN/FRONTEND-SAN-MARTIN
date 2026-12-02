@@ -3,48 +3,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { defaultPathForRole } from '../auth/roleAccess';
 import { requestPasswordRecovery } from '../api/client';
-import type { UserRole } from '../types';
 
 type LoginLocationState = { from?: { pathname?: string } };
-
-// Cuentas demo para evaluación — requieren estar registradas en el backend.
-const DEMO_USERS: { label: string; email: string; pass: string; rol: UserRole; nombre: string }[] = [
-  {
-    label: 'Coordinación de Bienestar',
-    email: 'bienestar@casasanmartin.edu.co',
-    pass: 'Bienestar2026*',
-    rol: 'COORDINACION_BIENESTAR',
-    nombre: 'Patricia Rincón',
-  },
-  {
-    label: 'Administración Fundación',
-    email: 'administracion@fundacionsanmartin.org',
-    pass: 'Fundacion2026*',
-    rol: 'ADMIN_FUNDACION',
-    nombre: 'Jorge Medina',
-  },
-  {
-    label: 'Contabilidad',
-    email: 'contabilidad@fundacionsanmartin.org',
-    pass: 'Contabilidad2026*',
-    rol: 'CONTABILIDAD',
-    nombre: 'Yolanda Contadora',
-  },
-  {
-    label: 'Monitora de Convivencia',
-    email: 'monitora@casasanmartin.edu.co',
-    pass: 'Monitora2026*',
-    rol: 'MONITORA',
-    nombre: 'Camila Restrepo',
-  },
-  {
-    label: 'Aspirante / Residente',
-    email: 'residente@utp.edu.co',
-    pass: 'Residente2026*',
-    rol: 'ASPIRANTE_RESIDENTE',
-    nombre: 'Santiago Morales',
-  },
-];
 
 export function LoginPage() {
   const [documentNumber, setDocumentNumber] = useState('');
@@ -75,22 +35,6 @@ export function LoginPage() {
       );
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'No fue posible iniciar sesión. Inténtalo de nuevo.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleDemoLogin(demo: (typeof DEMO_USERS)[number]) {
-    setError('');
-    setRecoveryMessage('');
-    setSubmitting(true);
-    try {
-      const loggedUser = await login(demo.email, demo.pass);
-      navigate(defaultPathForRole(loggedUser.roles), { replace: true });
-    } catch {
-      setError(
-        'No se pudo iniciar sesión con la cuenta demo. Verifica que el backend tenga estos usuarios registrados.',
-      );
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +73,7 @@ export function LoginPage() {
       </aside>
       <section className="login-panel">
         <section className="login-card" aria-labelledby="login-title">
-          <p className="public-eyebrow"><span /> ACCESO A LA PLATAFORMA</p>
+          <p className="public-eyebrow"><span aria-hidden="true" /> ACCESO A LA PLATAFORMA</p>
           <h2 id="login-title">Qué bueno verte.</h2>
           <p className="login-description">Ingresa con las credenciales que te fueron asignadas. Tus permisos dependen de tu cuenta.</p>
           {error && <div className="alert error login-auth-error" role="alert">{error}</div>}
@@ -152,32 +96,8 @@ export function LoginPage() {
             </button>
           </p>
 
-          <div className="demo-accounts-section">
-            <p className="public-eyebrow"><span /> ACCESO RÁPIDO DE PRUEBA</p>
-            <p className="login-description">Cuentas demo para evaluar permisos de navegación por rol.</p>
-            <div className="demo-buttons-grid">
-              {DEMO_USERS.map((demo) => (
-                <button
-                  key={demo.rol}
-                  type="button"
-                  className="demo-btn"
-                  disabled={submitting}
-                  onClick={() => void handleDemoLogin(demo)}
-                  title={`Acceder como ${demo.nombre}`}
-                  aria-label={`Acceder como ${demo.nombre}`}
-                >
-                  <strong>{demo.label}</strong>
-                  <span>{demo.nombre}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
           <Link className="login-back" to="/">← Volver a la página principal</Link>
         </section>
-        <footer className="site-footer">
-          Casa Estudiantil San Martín <span>•</span> Sistema Seguro de Acceso y Gestión
-        </footer>
       </section>
     </main>
   );

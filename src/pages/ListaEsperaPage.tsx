@@ -353,9 +353,29 @@ export function ListaEsperaPage() {
               Solo vulnerables / becas
             </span>
           </label>
+          {(filterStatus !== 'todos' || sortOrder !== 'asc' || onlyVulnerable || searchTerm) && (
+            <button
+              className="secondary-button"
+              onClick={() => {
+                setFilterStatus('todos');
+                setSortOrder('asc');
+                setOnlyVulnerable(false);
+                setSearchTerm('');
+                setCurrentPage(1);
+              }}
+              type="button"
+            >
+              Limpiar filtros
+            </button>
+          )}
         </div>
 
         {/* Content area: Loading, Empty or Table */}
+        {!loading && !loadError && (
+          <p className="admin-result-count" aria-live="polite">
+            {filteredEntries.length} {filteredEntries.length === 1 ? 'resultado' : 'resultados'}
+          </p>
+        )}
         {loading ? (
           <Spinner label="Cargando lista de espera unificada..." />
         ) : loadError ? null : filteredEntries.length === 0 ? (

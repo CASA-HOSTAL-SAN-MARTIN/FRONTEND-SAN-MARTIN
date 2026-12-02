@@ -1,7 +1,7 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
-import { createAspirante, getAspirante, updateAspirante } from '../api/client';
+import { createAspirante, getAspirantes, updateAspirante } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import type { Aspirante, AspiranteAuditEntry, AspirantePayload } from '../types';
 
@@ -31,7 +31,6 @@ const initialForm: AspiranteFormState = {
   observaciones: '',
 };
 
-const DRAFT_STORAGE_KEY = 'aspirante_form_draft';
 const HISTORY_STORAGE_PREFIX = 'aspirante_audit_history_';
 
 function getApiError(error: unknown): string {
@@ -47,16 +46,17 @@ function getApiError(error: unknown): string {
 }
 
 export function AspirantesPage() {
-  const [activeTab, setActiveTab] = useState<'form' | 'lookup' | 'history'>('form');
+  const [activeTab, setActiveTab] = useState<'form' | 'directory' | 'history'>('form');
   const [form, setForm] = useState<AspiranteFormState>(initialForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [originalAspirante, setOriginalAspirante] = useState<Aspirante | null>(null);
   const [createdAspirante, setCreatedAspirante] = useState<Aspirante | null>(null);
-  const [lookupId, setLookupId] = useState('');
-  const [lookupResult, setLookupResult] = useState<Aspirante | null>(null);
+  const [aspirantes, setAspirantes] = useState<Aspirante[]>([]);
+  const [directorySearch, setDirectorySearch] = useState('');
+  const [directoryLoaded, setDirectoryLoaded] = useState(false);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [selectedAspirante, setSelectedAspirante] = useState<Aspirante | null>(null);
   const [auditHistory, setAuditHistory] = useState<AspiranteAuditEntry[]>([]);
-  const [hasDraft, setHasDraft] = useState(false);
-  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,22 +64,11 @@ export function AspirantesPage() {
   const { user: authenticatedUser } = useAuth();
   const currentRole = authenticatedUser?.roles[0] ?? null;
   const canManageContracts = currentRole === 'ADMIN_SISTEMA' || currentRole === 'ADMIN_FUNDACION';
-
-  // Check draft on mount
-  useEffect(() => {
-    try {
-      const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (rawDraft) {
-        const parsed = JSON.parse(rawDraft);
-        if (parsed.form) {
-          setHasDraft(true);
-          setDraftSavedAt(parsed.savedAt ?? null);
-        }
-      }
-    } catch {
-      // Ignore invalid draft
-    }
-  }, []);
+  const normalizedSearch = directorySearch.trim().toLocaleLowerCase('es');
+  const filteredAspirantes = aspirantes.filter((aspirante) =>
+    [aspirante.nombreCompleto, aspirante.numDoc, aspirante.programa]
+      .some((value) => value.toLocaleLowerCase('es').includes(normalizedSearch)),
+  );
 
   // Real-time minor detection
   const parsedEdad = form.edad.trim() !== '' ? parseInt(form.edad, 10) : null;
@@ -88,45 +77,6 @@ export function AspirantesPage() {
 
   function updateField(field: keyof AspiranteFormState, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
-  }
-
-  function handleSaveDraft() {
-    try {
-      const timestamp = new Date().toLocaleString('es-CO');
-      localStorage.setItem(
-        DRAFT_STORAGE_KEY,
-        JSON.stringify({ form, savedAt: timestamp }),
-      );
-      setHasDraft(true);
-      setDraftSavedAt(timestamp);
-      setNotice(`Borrador guardado localmente (${timestamp}).`);
-      setError('');
-    } catch {
-      setError('No fue posible guardar el borrador en el almacenamiento local.');
-    }
-  }
-
-  function handleLoadDraft() {
-    try {
-      const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (rawDraft) {
-        const parsed = JSON.parse(rawDraft);
-        if (parsed.form) {
-          setForm(parsed.form);
-          setNotice('Borrador cargado correctamente en el formulario.');
-          setError('');
-        }
-      }
-    } catch {
-      setError('No se pudo cargar el borrador.');
-    }
-  }
-
-  function handleDiscardDraft() {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    setHasDraft(false);
-    setDraftSavedAt(null);
-    setNotice('Borrador descartado.');
   }
 
   function loadAuditHistory(id: string) {
@@ -212,6 +162,7 @@ export function AspirantesPage() {
   }
 
   function handleStartEditing(aspirante: Aspirante) {
+    setSelectedAspirante(null);
     setEditingId(aspirante.id);
     setOriginalAspirante(aspirante);
     setForm({
@@ -241,6 +192,25 @@ export function AspirantesPage() {
     setForm(initialForm);
     setError('');
     setNotice('Edición cancelada.');
+  }
+
+  async function handleLoadAspirantes() {
+    setError('');
+    setDirectoryLoading(true);
+    try {
+      setAspirantes(await getAspirantes());
+      setDirectoryLoaded(true);
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setDirectoryLoading(false);
+    }
+  }
+
+  function openDirectory() {
+    setActiveTab('directory');
+    setSelectedAspirante(null);
+    if (!directoryLoaded) void handleLoadAspirantes();
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -276,14 +246,14 @@ export function AspirantesPage() {
         if (originalAspirante) {
           recordAuditHistory(editingId, originalAspirante, payload);
         }
+        setAspirantes((current) => current.map((item) => item.id === updated.id ? updated : item));
         setOriginalAspirante(updated);
         setNotice('Información del aspirante actualizada correctamente.');
       } else {
         const created = await createAspirante(payload);
         setCreatedAspirante(created);
+        setAspirantes((current) => [created, ...current.filter((item) => item.id !== created.id)]);
         setForm(initialForm);
-        localStorage.removeItem(DRAFT_STORAGE_KEY);
-        setHasDraft(false);
         setNotice('Aspirante registrado exitosamente en el sistema.');
       }
     } catch (requestError) {
@@ -293,32 +263,8 @@ export function AspirantesPage() {
     }
   }
 
-  async function handleLookup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError('');
-    setNotice('');
-    setLookupResult(null);
-
-    const id = lookupId.trim();
-    if (!id) {
-      setError('Por favor ingresa un identificador de aspirante.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const aspirante = await getAspirante(id);
-      setLookupResult(aspirante);
-      loadAuditHistory(aspirante.id);
-    } catch (requestError) {
-      setError(getApiError(requestError));
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <main className="app-shell">
+    <main className="app-shell aspirantes-page">
       <header className="topbar">
         <Link className="brand" to="/">
           <span className="brand-seal">SM</span>
@@ -336,40 +282,27 @@ export function AspirantesPage() {
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow hero-label"><span aria-hidden="true">▣</span> Admisiones y Bienestar</p>
-          <h2>Registro y edición de datos del aspirante</h2>
+      <section className="admin-requests-hero admin-applicants-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> ADMISIONES</p>
+          <h2>Gestión de aspirantes</h2>
           <p>
-            Gestiona la información personal, académica y socioeconómica del aspirante.
-            Detección automática de menores de edad y control de cambios.
+            Registra la ficha de una persona aspirante, consulta sus datos y corrige su información.
+            La revisión y aprobación de solicitudes de cupo se realiza en Solicitudes.
           </p>
-          <span className="hero-rule" />
         </div>
-        <div className="hero-image">
-          <img src="/university-building.png" alt="Edificio universitario rodeado de jardines" />
-        </div>
-      </section>
-
-      {/* Draft banner if saved */}
-      {hasDraft && !editingId && (
-        <aside className="alert alert-info" role="region" aria-label="Borrador pendiente" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#e0f2fe', color: '#0369a1', borderRadius: '12px', padding: '12px 18px', marginBottom: '20px' }}>
-          <div>
-            <strong>Tienes un borrador guardado</strong>
-            <p style={{ margin: 0, fontSize: '0.85rem' }}>
-              Guardado el: {draftSavedAt ?? 'en tu sesión anterior'}. Puedes cargarlo para continuar llenando el formulario.
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="secondary-button" type="button" onClick={handleLoadDraft} style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
-              Cargar borrador
-            </button>
-            <button className="link-button" type="button" onClick={handleDiscardDraft} style={{ margin: 0, color: '#dc2626', fontSize: '0.82rem' }}>
-              Descartar
-            </button>
-          </div>
+        <aside className="admin-requests-total admin-applicants-action">
+          <span>En este módulo puedes</span>
+          <strong>Registrar y editar fichas</strong>
+          <button
+            className="admin-requests-refresh"
+            onClick={() => setActiveTab('form')}
+            type="button"
+          >
+            ↓ Ir al formulario
+          </button>
         </aside>
-      )}
+      </section>
 
       <nav className="tabs" aria-label="Secciones del módulo de aspirantes">
         <button
@@ -380,11 +313,11 @@ export function AspirantesPage() {
           <span aria-hidden="true">✎</span> {editingId ? 'Formulario de edición' : 'Formulario de registro'}
         </button>
         <button
-          className={activeTab === 'lookup' ? 'tab active' : 'tab'}
-          onClick={() => setActiveTab('lookup')}
+          className={activeTab === 'directory' ? 'tab active' : 'tab'}
+          onClick={openDirectory}
           type="button"
         >
-          <span aria-hidden="true">⌕</span> Consultar y editar
+          <span aria-hidden="true">⌕</span> Directorio de aspirantes
         </button>
         {auditHistory.length > 0 && (
           <button
@@ -408,7 +341,7 @@ export function AspirantesPage() {
 
       {/* FORM TAB */}
       {activeTab === 'form' && (
-        <section className="card" style={{ display: 'block' }}>
+        <section id="aspirante-form" className="card aspirante-form-card">
           <div className="section-heading">
             <div>
               <p className="eyebrow">{editingId ? 'Modo edición' : 'Paso 1 de 1'}</p>
@@ -417,33 +350,21 @@ export function AspirantesPage() {
                 Diligencia la información organizada en datos personales, académicos y socioeconómicos.
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              {!editingId && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={handleSaveDraft}
-                  title="Guarda tu avance localmente para completarlo más tarde"
-                >
-                  💾 Guardar borrador
-                </button>
-              )}
-              {editingId && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={handleCancelEdit}
-                >
-                  Cancelar edición
-                </button>
-              )}
-            </div>
+            {editingId && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={handleCancelEdit}
+              >
+                Cancelar edición
+              </button>
+            )}
           </div>
 
           <form onSubmit={handleSubmit}>
             {/* SECCIÓN 1: DATOS PERSONALES */}
-            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-              <legend style={{ padding: '0 10px', color: '#1260cf', fontWeight: 800, fontSize: '0.95rem' }}>
+            <fieldset className="aspirante-form-section">
+              <legend className="aspirante-form-legend">
                 1. Datos Personales
               </legend>
 
@@ -536,8 +457,8 @@ export function AspirantesPage() {
             </fieldset>
 
             {/* SECCIÓN 2: DATOS ACADÉMICOS */}
-            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-              <legend style={{ padding: '0 10px', color: '#1260cf', fontWeight: 800, fontSize: '0.95rem' }}>
+            <fieldset className="aspirante-form-section">
+              <legend className="aspirante-form-legend">
                 2. Datos Académicos
               </legend>
 
@@ -579,8 +500,8 @@ export function AspirantesPage() {
             </fieldset>
 
             {/* SECCIÓN 3: INFORMACIÓN SOCIOECONÓMICA */}
-            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-              <legend style={{ padding: '0 10px', color: '#1260cf', fontWeight: 800, fontSize: '0.95rem' }}>
+            <fieldset className="aspirante-form-section">
+              <legend className="aspirante-form-legend">
                 3. Información Socioeconómica
               </legend>
 
@@ -632,22 +553,11 @@ export function AspirantesPage() {
               </div>
             </fieldset>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
-              {!editingId && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={handleSaveDraft}
-                  disabled={loading}
-                >
-                  Guardar avance
-                </button>
-              )}
+            <div className="aspirante-form-actions">
               <button
                 className="primary-button submit-button"
                 disabled={loading}
                 type="submit"
-                style={{ margin: 0 }}
               >
                 <span aria-hidden="true">➤</span>
                 {loading ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Registrar aspirante'}
@@ -673,100 +583,128 @@ export function AspirantesPage() {
               <button
                 className="link-button"
                 onClick={() => {
-                  setLookupId(createdAspirante.id);
-                  setActiveTab('lookup');
+                  setSelectedAspirante(createdAspirante);
+                  setActiveTab('directory');
+                  if (!directoryLoaded) void handleLoadAspirantes();
                 }}
+                type="button"
               >
-                Consultar o editar este aspirante
+                Ver información de esta ficha
               </button>
             </div>
           )}
         </section>
       )}
 
-      {/* LOOKUP TAB */}
-      {activeTab === 'lookup' && (
-        <section className="card narrow">
+      {activeTab === 'directory' && (
+        <section className="card aspirante-directory-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Seguimiento y edición</p>
-              <h3>Consultar aspirante</h3>
-              <p className="muted">Ingresa el identificador único del aspirante para visualizar sus datos o editarlos.</p>
+              <p className="eyebrow">Fichas registradas</p>
+              <h3>Directorio de aspirantes</h3>
+              <p className="muted">Busca por nombre, documento o programa. Abre la información o edita una ficha sin necesitar su identificador interno.</p>
             </div>
+            <button
+              className="secondary-button"
+              disabled={directoryLoading}
+              onClick={() => void handleLoadAspirantes()}
+              type="button"
+            >
+              {directoryLoading ? 'Actualizando…' : '↻ Actualizar'}
+            </button>
           </div>
 
-          <form className="lookup-form" onSubmit={handleLookup}>
-            <label className="full-width">
-              Identificador del aspirante *
-              <input
-                required
-                value={lookupId}
-                onChange={(e) => setLookupId(e.target.value)}
-                placeholder="Ej. a7d6c3e1-2db0-4dc5-9cc3-123456789abc"
-              />
-            </label>
-            <button className="primary-button" disabled={loading} type="submit">
-              {loading ? 'Buscando...' : 'Consultar'}
-            </button>
-          </form>
+          <label className="aspirante-directory-search">
+            Buscar ficha
+            <input
+              type="search"
+              value={directorySearch}
+              onChange={(event) => setDirectorySearch(event.target.value)}
+              placeholder="Nombre, documento o programa académico"
+            />
+          </label>
 
-          {lookupResult && (
-            <div style={{ marginTop: '24px', borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
-              <div className="result-box" style={{ gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
-                <div>
-                  <span className="muted">Nombre completo</span>
-                  <strong>{lookupResult.nombreCompleto}</strong>
-                </div>
-                <div>
-                  <span className="muted">Documento de identidad</span>
-                  <strong>{lookupResult.numDoc}</strong>
-                </div>
-                <div>
-                  <span className="muted">Programa académico</span>
-                  <strong>{lookupResult.programa}</strong>
-                </div>
-                <div>
-                  <span className="muted">Promedio</span>
-                  <strong>{lookupResult.promedio}</strong>
-                </div>
-                <div>
-                  <span className="muted">Edad</span>
-                  <strong>{lookupResult.edad} años</strong>
-                </div>
-                <div>
-                  <span className="muted">Condición de edad</span>
-                  <div>
-                    {lookupResult.esMenorDeEdad ? (
-                      <span className="status status-rechazada" style={{ background: '#fef3c7', color: '#92400e' }}>
-                        Menor de edad
-                      </span>
-                    ) : (
-                      <span className="status status-aprobada">Mayor de edad</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
-                <button
-                  className="primary-button"
-                  type="button"
-                  onClick={() => handleStartEditing(lookupResult)}
-                  style={{ margin: 0 }}
-                >
-                  ✎ Editar información
-                </button>
-                {auditHistory.length > 0 && (
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => setActiveTab('history')}
-                  >
-                    Ver historial ({auditHistory.length})
-                  </button>
-                )}
-              </div>
+          {directoryLoading ? (
+            <div className="empty-state" role="status">Cargando fichas de aspirantes…</div>
+          ) : !directoryLoaded ? (
+            <div className="empty-state">
+              <p>Aún no se ha cargado el directorio.</p>
+              <button className="primary-button" onClick={() => void handleLoadAspirantes()} type="button">
+                Cargar fichas
+              </button>
             </div>
+          ) : filteredAspirantes.length === 0 ? (
+            <div className="empty-state">
+              <p>{aspirantes.length === 0 ? 'Todavía no hay fichas registradas.' : 'No encontramos fichas con esa búsqueda.'}</p>
+            </div>
+          ) : (
+            <div className="aspirante-directory-list">
+              {filteredAspirantes.map((aspirante) => (
+                <article className="aspirante-directory-entry" key={aspirante.id}>
+                  <div className="aspirante-directory-summary">
+                    <strong>{aspirante.nombreCompleto}</strong>
+                    <span>Documento: {aspirante.numDoc}</span>
+                    <span>{aspirante.programa}</span>
+                  </div>
+                  <div className="aspirante-directory-actions">
+                    <button
+                      className="secondary-button"
+                      onClick={() => {
+                        setSelectedAspirante(aspirante);
+                        loadAuditHistory(aspirante.id);
+                      }}
+                      type="button"
+                    >
+                      Información
+                    </button>
+                    <button
+                      aria-label={`Editar ficha de ${aspirante.nombreCompleto}`}
+                      className="primary-button"
+                      onClick={() => handleStartEditing(aspirante)}
+                      type="button"
+                    >
+                      Editar
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {selectedAspirante && (
+            <section className="aspirante-info-panel" aria-labelledby="aspirante-info-title">
+              <div className="aspirante-info-heading">
+                <div>
+                  <p className="eyebrow">Información del estudiante</p>
+                  <h3 id="aspirante-info-title">{selectedAspirante.nombreCompleto}</h3>
+                </div>
+                <button
+                  aria-label="Cerrar información del aspirante"
+                  className="aspirante-info-close"
+                  onClick={() => setSelectedAspirante(null)}
+                  type="button"
+                >
+                  ×
+                </button>
+              </div>
+              <dl className="aspirante-info-details">
+                <div><dt>Documento</dt><dd>{selectedAspirante.numDoc}</dd></div>
+                <div><dt>Programa académico</dt><dd>{selectedAspirante.programa}</dd></div>
+                <div><dt>Promedio</dt><dd>{selectedAspirante.promedio}</dd></div>
+                <div><dt>Edad</dt><dd>{selectedAspirante.edad} años</dd></div>
+                <div>
+                  <dt>Condición</dt>
+                  <dd>{selectedAspirante.esMenorDeEdad ? 'Menor de edad' : 'Mayor de edad'}</dd>
+                </div>
+              </dl>
+              <button
+                className="primary-button"
+                onClick={() => handleStartEditing(selectedAspirante)}
+                type="button"
+              >
+                Editar ficha
+              </button>
+            </section>
           )}
         </section>
       )}
@@ -824,9 +762,6 @@ export function AspirantesPage() {
         </section>
       )}
 
-      <footer className="site-footer">
-        Casa Estudiantil San Martín <span>•</span> Apoyo, bienestar y educación
-      </footer>
     </main>
   );
 }

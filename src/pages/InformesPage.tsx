@@ -161,15 +161,6 @@ export function InformesPage() {
 
   return (
     <main className="app-shell reports-page">
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">Casa Estudiantil San Martín</p>
-          <h1>Informes de gestión</h1>
-        </div>
-        <button className="secondary-button" disabled={Object.values(reports).some((report) => report.loading)} onClick={() => void loadReports()} type="button">
-          Actualizar informes
-        </button>
-      </header>
       <section className="hero">
         <p className="eyebrow">Indicadores institucionales</p>
         <h2>Informes y seguimiento</h2>
@@ -182,11 +173,21 @@ export function InformesPage() {
             <p className="eyebrow">Explorar información</p>
             <h3>Filtros</h3>
           </div>
-          {hasFilters && (
-            <button className="link-button" onClick={() => setFilters(emptyFilters)} type="button">
-              Limpiar filtros
+          <div className="reports-filter-actions">
+            {hasFilters && (
+              <button className="link-button" onClick={() => setFilters(emptyFilters)} type="button">
+                Limpiar filtros
+              </button>
+            )}
+            <button
+              className="secondary-button"
+              disabled={Object.values(reports).some((report) => report.loading)}
+              onClick={() => void loadReports()}
+              type="button"
+            >
+              Actualizar informes
             </button>
-          )}
+          </div>
         </div>
         <div className="reports-filter-grid">
           <label>Desde

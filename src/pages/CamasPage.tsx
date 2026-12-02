@@ -9,6 +9,7 @@ import { useAuth } from '../auth/useAuth';
 import type { Asignacion, Cama, CamaEstado, HistorialAsignacion, UserRole } from '../types';
 
 type PisoFilter = 'todos' | '1' | '2' | '3';
+type EstadoFilter = 'todos' | CamaEstado;
 
 const stateLabels: Record<CamaEstado, string> = {
   disponible: 'Disponible',
@@ -17,19 +18,13 @@ const stateLabels: Record<CamaEstado, string> = {
 };
 const assignmentRoles: UserRole[] = ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION'];
 
-function normalizeState(value: string): CamaEstado {
-  const normalized = value.toLowerCase().replace(/[\s-]/g, '_');
-  if (normalized === 'ocupada' || normalized === 'bloqueada') return normalized;
-  return 'disponible';
-}
-
 function getApiError(error: unknown, fallback = 'No fue posible consultar el estado de las camas. Inténtalo nuevamente.') {
   if (axios.isAxiosError(error)) {
     const message = error.response?.data?.message;
     if (Array.isArray(message)) return message.join('. ');
     if (typeof message === 'string') return message;
   }
-  return fallback;
+  return error instanceof Error ? `${fallback} ${error.message}` : fallback;
 }
 
 function formatAssignmentDate(value: string) {
@@ -49,6 +44,8 @@ function groupByRoom(camas: Cama[]) {
 export function CamasPage() {
   const [camas, setCamas] = useState<Cama[]>([]);
   const [selectedFloor, setSelectedFloor] = useState<PisoFilter>('todos');
+  const [selectedState, setSelectedState] = useState<EstadoFilter>('todos');
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -68,7 +65,7 @@ export function CamasPage() {
     setLoadError('');
     try {
       const data = await getCamas();
-      setCamas(data.map((cama) => ({ ...cama, estado: normalizeState(cama.estado) })));
+      setCamas(data);
       setLastUpdated(new Date());
     } catch (requestError) {
       setLoadError(getApiError(requestError));
@@ -82,8 +79,13 @@ export function CamasPage() {
   }, [loadCamas]);
 
   const filteredCamas = useMemo(
-    () => selectedFloor === 'todos' ? camas : camas.filter((cama) => String(cama.piso) === selectedFloor),
-    [camas, selectedFloor],
+    () => camas.filter((cama) => {
+      if (selectedFloor !== 'todos' && String(cama.piso) !== selectedFloor) return false;
+      if (selectedState !== 'todos' && cama.estado !== selectedState) return false;
+      const query = searchTerm.trim().toLocaleLowerCase('es');
+      return !query || `${cama.habitacion} ${cama.numero} ${cama.id}`.toLocaleLowerCase('es').includes(query);
+    }),
+    [camas, searchTerm, selectedFloor, selectedState],
   );
   const availableCamas = useMemo(() => camas.filter((cama) => cama.estado === 'disponible'), [camas]);
   const { user } = useAuth();
@@ -92,6 +94,13 @@ export function CamasPage() {
     piso,
     rooms: groupByRoom(filteredCamas.filter((cama) => cama.piso === piso)),
   })).filter(({ rooms }) => Object.keys(rooms).length > 0), [filteredCamas]);
+  const hasFilters = selectedFloor !== 'todos' || selectedState !== 'todos' || searchTerm.trim().length > 0;
+
+  function clearFilters() {
+    setSelectedFloor('todos');
+    setSelectedState('todos');
+    setSearchTerm('');
+  }
 
   function requestAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -172,14 +181,28 @@ export function CamasPage() {
             <option value="3">Piso 3</option>
           </select>
         </div>
+        <div>
+          <label htmlFor="bed-state-filter">Filtrar por estado</label>
+          <select id="bed-state-filter" value={selectedState} onChange={(event) => setSelectedState(event.target.value as EstadoFilter)}>
+            <option value="todos">Todos los estados</option>
+            {(Object.keys(stateLabels) as CamaEstado[]).map((state) => (
+              <option key={state} value={state}>{stateLabels[state]}</option>
+            ))}
+          </select>
+        </div>
+        <label className="bed-search" htmlFor="bed-search">Buscar habitación o cama
+          <input id="bed-search" onChange={(event) => setSearchTerm(event.target.value)} placeholder="Ej. 101 o cama A" value={searchTerm} />
+        </label>
         <div className="toolbar-right">
           <div className="legend" aria-label="Leyenda de estados">
             {(Object.keys(stateLabels) as CamaEstado[]).map((state) => <span key={state}><i className={`bed-dot ${state}`} />{stateLabels[state]}</span>)}
           </div>
-          <button className="secondary-button" disabled={loading} onClick={() => void loadCamas()}>{loading ? 'Actualizando...' : 'Actualizar'}</button>
+          {hasFilters && <button className="secondary-button" onClick={clearFilters} type="button">Limpiar filtros</button>}
+          <button className="secondary-button" disabled={loading} onClick={() => void loadCamas()} type="button">{loading ? 'Actualizando...' : 'Actualizar'}</button>
         </div>
       </section>
 
+      {!loading && !loadError && <p className="admin-result-count" aria-live="polite">{filteredCamas.length} {filteredCamas.length === 1 ? 'cama visible' : 'camas visibles'}</p>}
       {lastUpdated && !loading && <p className="updated-at">Última actualización: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>}
       {error && <div className="alert error" role="alert">{error}</div>}
       {loadError && <ErrorAlert message={loadError} onRetry={() => void loadCamas()} retrying={loading} />}

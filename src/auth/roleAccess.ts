@@ -19,9 +19,9 @@ export const roleAccess = {
 } as const;
 
 export function defaultPathForRole(roles: UserRole[]) {
+  if (roles.some((role) => roleAccess.admin.some((adminRole) => adminRole === role))) return '/panel';
   if (roles.includes('ASPIRANTE_RESIDENTE')) return '/mi-solicitud';
   if (roles.some((role) => roleAccess.solicitudes.some((staffRole) => staffRole === role))) return '/solicitudes';
-  if (roles.some((role) => roleAccess.admin.some((adminRole) => adminRole === role))) return '/aspirantes';
   if (roles.includes('CONTABILIDAD')) return '/contratos';
   if (roles.some((role) => roleAccess.beds.some((bedRole) => bedRole === role))) return '/camas';
   return '/panel';

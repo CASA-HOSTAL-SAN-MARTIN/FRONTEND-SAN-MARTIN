@@ -40,6 +40,12 @@ type EvidenciaLocal = {
   ambiente: string;
 };
 
+type PendingEvidenceUpload = {
+  checkInId: string;
+  checkInNumber: string | number;
+  files: File[];
+};
+
 function makeId() {
   return `id-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -121,6 +127,8 @@ export function CheckInPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [pendingEvidenceUpload, setPendingEvidenceUpload] = useState<PendingEvidenceUpload | null>(null);
+  const [retryingEvidence, setRetryingEvidence] = useState(false);
 
   // Datos generales del check-in
   const [estudianteId, setEstudianteId] = useState('');
@@ -261,19 +269,56 @@ export function CheckInPage() {
         creadoPor: currentRole ?? undefined,
       });
 
+      const evidenceFiles = evidencias.map((evidencia) => evidencia.archivo);
+      let evidenceUploadFailed = false;
+      let evidenceUploadError = '';
+      let uploadedEvidence = creado.evidencias ?? [];
       try {
-        await uploadEvidenciasCheckIn(creado.id, evidencias.map((evidencia) => evidencia.archivo));
-      } catch {
-        // La evidencia se puede reintentar por separado; no bloquea el registro.
+        uploadedEvidence = await uploadEvidenciasCheckIn(creado.id, evidenceFiles);
+        setPendingEvidenceUpload(null);
+      } catch (requestError) {
+        evidenceUploadFailed = true;
+        evidenceUploadError = getApiError(requestError);
+        setPendingEvidenceUpload({
+          checkInId: creado.id,
+          checkInNumber: creado.numero ?? creado.id,
+          files: evidenceFiles,
+        });
       }
 
-      setCreatedCheckIn(creado);
-      setNotice(`Check-in #${creado.numero ?? creado.id} registrado correctamente.`);
+      setCreatedCheckIn({ ...creado, evidencias: uploadedEvidence });
+      setNotice(evidenceUploadFailed
+        ? `Check-in #${creado.numero ?? creado.id} registrado; falta guardar la evidencia fotográfica.`
+        : `Check-in #${creado.numero ?? creado.id} registrado correctamente.`);
+      if (evidenceUploadFailed) {
+        setError(`El registro se guardó, pero no se pudieron subir las fotos. Puedes reintentar sin crear otro check-in. ${evidenceUploadError}`);
+      }
       resetForm();
     } catch (requestError) {
       setError(getApiError(requestError));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function retryEvidenceUpload() {
+    if (!pendingEvidenceUpload) return;
+    setRetryingEvidence(true);
+    setError('');
+    try {
+      const uploadedEvidence = await uploadEvidenciasCheckIn(
+        pendingEvidenceUpload.checkInId,
+        pendingEvidenceUpload.files,
+      );
+      setCreatedCheckIn((current) => current?.id === pendingEvidenceUpload.checkInId
+        ? { ...current, evidencias: [...(current.evidencias ?? []), ...uploadedEvidence] }
+        : current);
+      setNotice(`Evidencias del check-in #${pendingEvidenceUpload.checkInNumber} guardadas correctamente.`);
+      setPendingEvidenceUpload(null);
+    } catch (requestError) {
+      setError(`No se pudieron subir las fotos. ${getApiError(requestError)}`);
+    } finally {
+      setRetryingEvidence(false);
     }
   }
 
@@ -320,6 +365,11 @@ export function CheckInPage() {
       {notice && (
         <div className="report-success" role="status">
           {notice}
+          {pendingEvidenceUpload && (
+            <button className="secondary-button" disabled={retryingEvidence} onClick={() => void retryEvidenceUpload()} type="button">
+              {retryingEvidence ? 'Subiendo fotos…' : 'Reintentar carga de fotos'}
+            </button>
+          )}
         </div>
       )}
       {error && <ErrorAlert message={error} />}
@@ -534,8 +584,8 @@ export function CheckInPage() {
               </span>
             </div>
 
-            <button className="primary-button full-width" disabled={submitting} type="submit">
-              {submitting ? 'Registrando check-in...' : 'Registrar check-in'}
+            <button className="primary-button full-width" disabled={submitting || Boolean(pendingEvidenceUpload)} type="submit">
+              {submitting ? 'Registrando check-in...' : pendingEvidenceUpload ? 'Completa la carga de evidencia' : 'Registrar check-in'}
             </button>
           </form>
         </section>

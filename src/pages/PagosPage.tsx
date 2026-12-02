@@ -671,10 +671,20 @@ export function PagosPage() {
                 </select>
               </label>
             </div>
+            {(searchQuery || filterTipo !== 'todos' || filterEstado !== 'todos') && (
+              <button
+                className="secondary-button"
+                onClick={() => { setSearchQuery(''); setFilterTipo('todos'); setFilterEstado('todos'); }}
+                type="button"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
 
           {/* Tabla de Pagos */}
           <div className="payment-table-container">
+            {!loading && <p className="admin-result-count">{filteredPagos.length} {filteredPagos.length === 1 ? 'resultado' : 'resultados'}</p>}
             {filteredPagos.length === 0 ? (
               <div className="empty-state">
                 <strong>No se encontraron registros de pagos.</strong>

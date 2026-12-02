@@ -56,7 +56,7 @@ describe('Interfaz de Check-in e Inventario Inicial de Habitaciones (Issue-13)',
     vi.clearAllMocks();
     localStorage.setItem('userRole', 'COORDINACION_BIENESTAR');
     vi.mocked(createCheckIn).mockResolvedValue(checkInCreado);
-    vi.mocked(uploadEvidenciasCheckIn).mockResolvedValue({});
+    vi.mocked(uploadEvidenciasCheckIn).mockResolvedValue([]);
     vi.mocked(getCheckIn).mockResolvedValue(checkInCreado);
   });
 

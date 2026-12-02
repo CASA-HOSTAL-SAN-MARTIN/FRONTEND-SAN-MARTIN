@@ -19,7 +19,7 @@ describe('Issue 18: estructura, navegación y estados comunes', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('navigation', { name: 'Navegación de módulos' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegación administrativa' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Aspirantes' })).toHaveAttribute('href', '/aspirantes');
     expect(screen.getByRole('link', { name: 'Camas' })).toHaveClass('active');
     expect(screen.getByRole('heading', { name: 'Ocupación de camas' })).toBeInTheDocument();

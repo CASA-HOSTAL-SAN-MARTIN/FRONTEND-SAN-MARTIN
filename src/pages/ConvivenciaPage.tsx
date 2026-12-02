@@ -616,9 +616,24 @@ export function ConvivenciaPage() {
                 </select>
               </label>
             </div>
+            {(searchQuery || filterCategoria !== 'todas' || filterGravedad !== 'todas' || filterEstado !== 'todos') && (
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilterCategoria('todas');
+                  setFilterGravedad('todas');
+                  setFilterEstado('todos');
+                }}
+                type="button"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
 
           <div className="cartera-table-container">
+            {!loading && <p className="admin-result-count">{filteredIncidentes.length} {filteredIncidentes.length === 1 ? 'resultado' : 'resultados'}</p>}
             {filteredIncidentes.length === 0 ? (
               <div className="empty-state">
                 <strong>No se encontraron incidentes con los criterios seleccionados.</strong>

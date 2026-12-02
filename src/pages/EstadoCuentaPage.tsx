@@ -360,10 +360,20 @@ export function EstadoCuentaPage() {
                 </select>
               </label>
             </div>
+            {(searchQuery || filterEstado !== 'todos') && (
+              <button
+                className="secondary-button"
+                onClick={() => { setSearchQuery(''); setFilterEstado('todos'); }}
+                type="button"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
 
           {/* Tabla General */}
           <div className="cartera-table-container">
+            {!loading && <p className="admin-result-count">{filteredResidentes.length} {filteredResidentes.length === 1 ? 'resultado' : 'resultados'}</p>}
             {filteredResidentes.length === 0 ? (
               <div className="empty-state">
                 <strong>No se encontraron registros con los criterios seleccionados.</strong>
