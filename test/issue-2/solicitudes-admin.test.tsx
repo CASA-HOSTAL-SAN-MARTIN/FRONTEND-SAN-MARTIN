@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSolicitudes } from '../../src/api/client';
+import { getSolicitudes, retireSolicitud } from '../../src/api/client';
 import { GestionSolicitudesPage } from '../../src/pages/GestionSolicitudesPage';
 import type { Solicitud } from '../../src/types';
 
 vi.mock('../../src/api/client', () => ({
   getSolicitudes: vi.fn(),
+  retireSolicitud: vi.fn(),
   updateSolicitudEstado: vi.fn(),
 }));
 
@@ -39,6 +40,11 @@ describe('GestionSolicitudesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSolicitudes).mockResolvedValue([pendingRequest, approvedRequest]);
+    vi.mocked(retireSolicitud).mockResolvedValue({
+      ...approvedRequest,
+      estado: 'cancelada',
+      motivoCancelacion: 'La persona desistió del proceso.',
+    });
   });
 
   it('mantiene aprobadas fuera de la bandeja pendiente y las muestra en su filtro', async () => {
@@ -78,5 +84,25 @@ describe('GestionSolicitudesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar información de Ana Pendiente' }));
     expect(screen.getByText('ana@example.com')).not.toBeVisible();
+  });
+
+  it('lets an administrator retire an approved request with a recorded reason', async () => {
+    render(<GestionSolicitudesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobadas/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver información de Carlos Aprobado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }));
+    fireEvent.change(screen.getByLabelText('Motivo de la baja *'), {
+      target: { value: 'La persona desistió del proceso.' },
+    });
+    fireEvent.submit(screen.getByRole('button', { name: 'Confirmar baja' }).closest('form')!);
+
+    await waitFor(() => {
+      expect(retireSolicitud).toHaveBeenCalledWith(
+        approvedRequest.id,
+        'La persona desistió del proceso.',
+      );
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/dada de baja/);
+    expect(screen.queryByRole('heading', { name: 'Carlos Aprobado' })).not.toBeInTheDocument();
   });
 });

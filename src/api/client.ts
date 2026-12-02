@@ -3,6 +3,8 @@ import { expireStoredSession, getStoredToken } from '../auth/authStorage';
 import type {
   Aspirante,
   AspirantePayload,
+  ApplicantOnboardingStatus,
+  CompleteApplicantProfilePayload,
   Asignacion,
   Cama,
   CamaEstado,
@@ -78,6 +80,19 @@ export async function getMySolicitud() {
   return data;
 }
 
+export async function getApplicantOnboardingStatus() {
+  const { data } = await apiClient.get<ApplicantOnboardingStatus>('/api/aspirante/me');
+  return data;
+}
+
+export async function completeApplicantProfile(payload: CompleteApplicantProfilePayload) {
+  const { data } = await apiClient.post<ApplicantOnboardingStatus>(
+    '/api/aspirante/perfil',
+    payload,
+  );
+  return data;
+}
+
 export async function getSolicitud(id: string) {
   const { data } = await apiClient.get<Solicitud>(
     `/api/solicitudes/${encodeURIComponent(id)}`,
@@ -94,6 +109,14 @@ export async function updateSolicitudEstado(id: string, estado: SolicitudEstado)
   const { data } = await apiClient.patch<Solicitud & { accountSetupEmailSent?: boolean }>(
     `/api/solicitudes/${encodeURIComponent(id)}/estado`,
     { estado },
+  );
+  return data;
+}
+
+export async function retireSolicitud(id: string, motivo: string) {
+  const { data } = await apiClient.post<Solicitud>(
+    `/api/solicitudes/${encodeURIComponent(id)}/baja`,
+    { motivo },
   );
   return data;
 }
@@ -365,6 +388,13 @@ export async function updateAspirante(id: string, payload: AspirantePayload) {
     payload,
   );
   return data;
+}
+
+export async function retireAspirante(id: string, motivo: string) {
+  await apiClient.post<void>(
+    `/api/aspirantes/${encodeURIComponent(id)}/baja`,
+    { motivo },
+  );
 }
 
 export async function getListaEspera() {

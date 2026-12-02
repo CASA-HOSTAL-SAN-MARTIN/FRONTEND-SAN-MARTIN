@@ -261,25 +261,26 @@ export function CheckOutPage() {
   }
 
   return (
-    <main className="app-shell report-page">
-      <header className="topbar">
+    <main className="app-shell checkout-page">
+      <section className="admin-requests-hero checkout-hero">
         <div>
-          <p className="eyebrow">Casa Estudiantil San Martín</p>
-          <h1>Check-out e inventario comparativo</h1>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> ALOJAMIENTO Y OPERACIÓN</p>
+          <h2>Inventario de salida</h2>
+          <p>Selecciona el check-in, registra el estado de la habitación y deja constancia de la salida del residente.</p>
         </div>
-      </header>
-
-      <section className="hero">
-        <p className="eyebrow">Salida de residente</p>
-        <h2>Registra el inventario de salida</h2>
-        <p>Selecciona el check-in asociado, compara el estado de la habitación y registra la firma de salida.</p>
+        <aside className="admin-requests-total checkout-hero-action">
+          <span>En este módulo puedes</span>
+          <strong>Registrar un check-out</strong>
+          <small>Inventario, firma y comparación del depósito.</small>
+        </aside>
       </section>
 
-      <section className="card report-form-card" aria-labelledby="checkout-form-title">
+      <section className="card report-form-card checkout-form-card" aria-labelledby="checkout-form-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Nuevo check-out</p>
+            <p className="eyebrow">REGISTRO DE SALIDA</p>
             <h3 id="checkout-form-title">Información de salida</h3>
+            <p className="checkout-form-intro">Completa los datos y revisa el inventario antes de guardar.</p>
           </div>
           <button className="secondary-button" disabled={loadingCheckIns} onClick={() => void loadCheckIns()} type="button">
             {loadingCheckIns ? 'Actualizando...' : 'Actualizar check-ins'}
@@ -289,8 +290,8 @@ export function CheckOutPage() {
         {loadingCheckIns && <Spinner label="Cargando check-ins..." />}
         {checkInsError && <ErrorAlert message={checkInsError} onRetry={() => void loadCheckIns()} retrying={loadingCheckIns} />}
 
-        <form className="form-grid report-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
-          <label className="full-width">
+        <form className="form-grid report-form checkout-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+          <label className="full-width checkout-checkin-field">
             Check-in asociado *
             <select onChange={(event) => setSelectedCheckInId(event.target.value)} required value={selectedCheckInId}>
               <option value="">Selecciona un check-in</option>
@@ -315,12 +316,14 @@ export function CheckOutPage() {
           {checkInError && <div className="full-width"><ErrorAlert message={checkInError} /></div>}
 
           {selectedCheckIn && (
-            <div className="full-width card" style={{ padding: '1rem' }}>
+            <div className="full-width checkout-selected-summary">
               <p className="eyebrow">Check-in seleccionado</p>
-              <p><strong>ID:</strong> {selectedCheckIn.id}</p>
-              <p><strong>Habitación:</strong> {selectedCheckIn.habitacionId ?? selectedCheckIn.habitacion ?? '—'}</p>
-              <p><strong>Estudiante:</strong> {selectedCheckIn.estudianteId ?? '—'}</p>
-              <p><strong>Fecha ingreso:</strong> {formatDate(selectedCheckIn.fechaIngreso)}</p>
+              <dl className="checkout-selected-details">
+                <div><dt>Identificador</dt><dd>{selectedCheckIn.id}</dd></div>
+                <div><dt>Habitación</dt><dd>{selectedCheckIn.habitacionId ?? selectedCheckIn.habitacion ?? '—'}</dd></div>
+                <div><dt>Estudiante</dt><dd>{selectedCheckIn.estudianteId ?? '—'}</dd></div>
+                <div><dt>Fecha de ingreso</dt><dd>{formatDate(selectedCheckIn.fechaIngreso)}</dd></div>
+              </dl>
             </div>
           )}
 
@@ -361,16 +364,16 @@ export function CheckOutPage() {
             {evidencia && <span className="muted">{evidencia.name}</span>}
           </label>
 
-          <div className="full-width">
-            <div className="section-heading">
+          <div className="full-width checkout-inventory">
+            <div className="section-heading checkout-inventory-heading">
               <div>
-                <p className="eyebrow">Inventario de salida</p>
+                <p className="eyebrow">INVENTARIO</p>
                 <h4>Estado de elementos</h4>
               </div>
               <button className="secondary-button" onClick={addElemento} type="button">Agregar elemento</button>
             </div>
 
-            <div className="table-wrap">
+            <div className="table-wrap checkout-table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -435,16 +438,19 @@ export function CheckOutPage() {
           {submitError && <div className="full-width"><ErrorAlert message={submitError} /></div>}
           {successMessage && <p className="report-success full-width" role="status">{successMessage}</p>}
 
-          <button className="primary-button full-width" disabled={submitting} type="submit">
-            {submitting ? 'Registrando check-out...' : 'Registrar check-out'}
-          </button>
+          <div className="full-width checkout-form-actions">
+            <p>Al registrar, se guardará el inventario y se generará la comparación de salida.</p>
+            <button className="primary-button" disabled={submitting} type="submit">
+              {submitting ? 'Registrando check-out...' : 'Registrar check-out'}
+            </button>
+          </div>
         </form>
       </section>
 
-      <section className="report-list-section" aria-labelledby="comparison-title">
+      <section className="report-list-section checkout-comparison" aria-labelledby="comparison-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Comparación</p>
+            <p className="eyebrow">RESULTADO DEL PROCESO</p>
             <h3 id="comparison-title">Inventario inicial vs. salida</h3>
           </div>
         </div>
@@ -496,10 +502,10 @@ export function CheckOutPage() {
               />
             )}
 
-            <div className="card" style={{ marginTop: '1rem', padding: '1rem' }}>
-              <p className="eyebrow">Depósito</p>
+            <div className="checkout-deposit-card">
+              <p className="eyebrow">RESUMEN DEL DEPÓSITO</p>
               {deposito ? (
-                <div className="form-grid">
+                <div className="checkout-deposit-details">
                   <p><strong>Estado:</strong> {deposito.estado ?? '—'}</p>
                   <p><strong>Monto:</strong> {formatMoney(deposito.monto, deposito.moneda ?? 'COP')}</p>
                   <p><strong>Retención:</strong> {formatMoney(deposito.retencion ?? deposito.montoRetenido, deposito.moneda ?? 'COP')}</p>

@@ -1,12 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReporteDano, getReportesDanos } from '../../src/api/client';
+import {
+  createReporteDano,
+  getApplicantOnboardingStatus,
+  getReportesDanos,
+} from '../../src/api/client';
 import { ReportesDanosPage } from '../../src/pages/ReportesDanosPage';
 import type { ReporteDano } from '../../src/types/reportes-danos';
 
 vi.mock('../../src/api/client', () => ({
   createReporteDano: vi.fn(),
+  getApplicantOnboardingStatus: vi.fn(),
   getReportesDanos: vi.fn(),
 }));
 
@@ -27,6 +32,7 @@ function renderPage() {
 describe('Reportes de daños y novedades (Issue 11)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.removeItem('userRole');
     vi.mocked(getReportesDanos).mockResolvedValue([existingReport]);
     vi.mocked(createReporteDano).mockResolvedValue({
       ...existingReport,
@@ -96,5 +102,33 @@ describe('Reportes de daños y novedades (Issue 11)', () => {
       expect.objectContaining({ habitacion: '204', prioridad: 'media' }),
       file,
     );
+  });
+
+  it('blocks applicants from damage reports until a room is assigned', async () => {
+    localStorage.setItem('userRole', 'ASPIRANTE_RESIDENTE');
+    vi.mocked(getApplicantOnboardingStatus).mockResolvedValue({
+      solicitud: {
+        id: 'request-1',
+        radicado: 'SM-2026-1234567890',
+        estado: 'aprobada',
+        nombres: 'María',
+        apellidos: 'Gómez',
+        numeroDocumento: 'CC-123456789',
+        correo: 'maria@example.test',
+        telefono: '3001234567',
+        programaAcademico: 'Ingeniería de Sistemas',
+        universidad: 'Universidad del Otún',
+        createdAt: '2026-02-01T10:00:00.000Z',
+      },
+      aspirante: null,
+      listaEspera: null,
+      asignacion: null,
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Espera a que se te asigne una habitación' })).toBeInTheDocument();
+    expect(getReportesDanos).not.toHaveBeenCalled();
+    expect(createReporteDano).not.toHaveBeenCalled();
   });
 });

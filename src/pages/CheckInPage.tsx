@@ -21,7 +21,6 @@ const authorizedRoles: UserRole[] = [
   'ADMIN_SISTEMA',
   'COORDINACION_BIENESTAR',
   'MONITORA',
-  'ASPIRANTE_RESIDENTE',
 ];
 
 const LISTA_ESTANDAR: { ambiente: string; elemento: string }[] = [

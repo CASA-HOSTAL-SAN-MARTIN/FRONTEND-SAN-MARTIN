@@ -41,7 +41,7 @@ export default function App() {
           <Route
             path="/mi-solicitud"
             element={
-              <ProtectedRoute roles={roleAccess.residents}>
+              <ProtectedRoute roles={['ASPIRANTE_RESIDENTE']}>
                 <MainLayout><MiSolicitudPage /></MainLayout>
               </ProtectedRoute>
             }

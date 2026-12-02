@@ -88,6 +88,8 @@ export function CamasPage() {
     [camas, searchTerm, selectedFloor, selectedState],
   );
   const availableCamas = useMemo(() => camas.filter((cama) => cama.estado === 'disponible'), [camas]);
+  const occupiedCamas = useMemo(() => camas.filter((cama) => cama.estado === 'ocupada'), [camas]);
+  const blockedCamas = useMemo(() => camas.filter((cama) => cama.estado === 'bloqueada'), [camas]);
   const { user } = useAuth();
   const canAssign = user?.roles.some((role) => assignmentRoles.includes(role)) ?? false;
   const floors = useMemo(() => [1, 2, 3].map((piso) => ({
@@ -150,7 +152,7 @@ export function CamasPage() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell beds-page">
       <header className="topbar">
         <div>
           <p className="eyebrow">Casa Estudiantil San Martín</p>
@@ -165,14 +167,25 @@ export function CamasPage() {
         </div>
       </header>
 
-      <section className="hero beds-hero">
-        <p className="eyebrow">Disponibilidad</p>
-        <h2>Consulta el estado de cada cama</h2>
-        <p>Visualiza rápidamente las camas disponibles, ocupadas y bloqueadas por piso y habitación.</p>
+      <section className="admin-requests-hero beds-page-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> DISPONIBILIDAD</p>
+          <h2>Consulta el estado de cada cama</h2>
+          <p>Encuentra habitaciones disponibles y revisa la ocupación de cada piso desde un solo lugar.</p>
+        </div>
+        <aside className="admin-requests-total beds-hero-summary" aria-label="Resumen de camas">
+          <span>Inventario general</span>
+          <strong>{loading ? '—' : `${camas.length} camas`}</strong>
+          <small>
+            {loading
+              ? 'Actualizando disponibilidad'
+              : `${availableCamas.length} disponibles · ${occupiedCamas.length} ocupadas · ${blockedCamas.length} bloqueadas`}
+          </small>
+        </aside>
       </section>
 
-      <section className="board-toolbar" aria-label="Filtros del tablero">
-        <div>
+      <section className="board-toolbar beds-toolbar" aria-label="Filtros del tablero">
+        <div className="beds-toolbar-filter">
           <label htmlFor="floor-filter">Filtrar por piso</label>
           <select id="floor-filter" value={selectedFloor} onChange={(event) => setSelectedFloor(event.target.value as PisoFilter)}>
             <option value="todos">Todos los pisos</option>
@@ -181,7 +194,7 @@ export function CamasPage() {
             <option value="3">Piso 3</option>
           </select>
         </div>
-        <div>
+        <div className="beds-toolbar-filter">
           <label htmlFor="bed-state-filter">Filtrar por estado</label>
           <select id="bed-state-filter" value={selectedState} onChange={(event) => setSelectedState(event.target.value as EstadoFilter)}>
             <option value="todos">Todos los estados</option>
@@ -193,25 +206,31 @@ export function CamasPage() {
         <label className="bed-search" htmlFor="bed-search">Buscar habitación o cama
           <input id="bed-search" onChange={(event) => setSearchTerm(event.target.value)} placeholder="Ej. 101 o cama A" value={searchTerm} />
         </label>
-        <div className="toolbar-right">
+        <div className="toolbar-right beds-toolbar-actions">
           <div className="legend" aria-label="Leyenda de estados">
             {(Object.keys(stateLabels) as CamaEstado[]).map((state) => <span key={state}><i className={`bed-dot ${state}`} />{stateLabels[state]}</span>)}
           </div>
           {hasFilters && <button className="secondary-button" onClick={clearFilters} type="button">Limpiar filtros</button>}
-          <button className="secondary-button" disabled={loading} onClick={() => void loadCamas()} type="button">{loading ? 'Actualizando...' : 'Actualizar'}</button>
+          <button className="secondary-button beds-refresh-button" disabled={loading} onClick={() => void loadCamas()} type="button">{loading ? 'Actualizando...' : 'Actualizar'}</button>
         </div>
       </section>
 
-      {!loading && !loadError && <p className="admin-result-count" aria-live="polite">{filteredCamas.length} {filteredCamas.length === 1 ? 'cama visible' : 'camas visibles'}</p>}
-      {lastUpdated && !loading && <p className="updated-at">Última actualización: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>}
+      <div className="beds-board-meta">
+        {!loading && !loadError && <p className="admin-result-count" aria-live="polite">{filteredCamas.length} {filteredCamas.length === 1 ? 'cama visible' : 'camas visibles'}</p>}
+        {lastUpdated && !loading && <p className="updated-at">Última actualización: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>}
+      </div>
       {error && <div className="alert error" role="alert">{error}</div>}
       {loadError && <ErrorAlert message={loadError} onRetry={() => void loadCamas()} retrying={loading} />}
       {canAssign ? (
-        <section className="assignment-card">
+        <section className="assignment-card beds-assignment-card">
           <div className="section-heading">
-            <div><p className="eyebrow">Gestión autorizada</p><h3>Asignar una cama</h3></div>
+            <div>
+              <p className="eyebrow">GESTIÓN AUTORIZADA</p>
+              <h3>Asignar una cama</h3>
+              <p className="beds-assignment-intro">Vincula un estudiante con una cama disponible.</p>
+            </div>
           </div>
-          <form className="assignment-form" onSubmit={requestAssignment}>
+          <form className="assignment-form beds-assignment-form" onSubmit={requestAssignment}>
             <label>Identificador del estudiante *
               <input required value={studentId} onChange={(event) => setStudentId(event.target.value)} placeholder="Ej. estudiante-123" />
             </label>
@@ -229,15 +248,24 @@ export function CamasPage() {
       {loading && <Spinner label="Cargando estado de camas..." />}
       {!loading && !loadError && !error && filteredCamas.length === 0 && <EmptyState title="No hay camas para mostrar" description="Prueba con otro piso o actualiza la información." />}
       {!loading && !loadError && !error && floors.map(({ piso, rooms }) => (
-        <section className="floor-section" key={piso}>
-          <div className="floor-heading"><h3>Piso {piso}</h3><span>{Object.keys(rooms).length} habitaciones</span></div>
+        <section className="floor-section beds-floor-section" key={piso}>
+          <div className="floor-heading beds-floor-heading">
+            <div>
+              <p className="beds-floor-kicker">ALOJAMIENTO</p>
+              <h3>Piso {piso}</h3>
+            </div>
+            <span className="beds-floor-count">{Object.keys(rooms).length} {Object.keys(rooms).length === 1 ? 'habitación' : 'habitaciones'}</span>
+          </div>
           <div className="rooms-grid">
             {Object.entries(rooms).map(([room, roomBeds]) => (
-              <article className="room-card" key={room}>
-                <h4>Habitación {room}</h4>
+              <article className="room-card beds-room-card" key={room}>
+                <div className="beds-room-heading">
+                  <h4>Habitación {room}</h4>
+                  <span>{roomBeds.length} {roomBeds.length === 1 ? 'cama' : 'camas'}</span>
+                </div>
                 <div className="beds-grid">
                   {roomBeds.map((cama) => (
-                    <div className={`bed-card ${cama.estado}`} key={cama.id}>
+                    <div className={`bed-card beds-bed-card ${cama.estado}`} key={cama.id}>
                       <span className="bed-number">Cama {cama.numero}</span>
                       <strong>{stateLabels[cama.estado]}</strong>
                       {cama.estado === 'bloqueada' && cama.motivoBloqueo && <span className="block-reason">Motivo: {cama.motivoBloqueo}</span>}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getSolicitudes, updateSolicitudEstado } from '../api/client';
+import axios from 'axios';
+import { getSolicitudes, retireSolicitud, updateSolicitudEstado } from '../api/client';
 import type { Solicitud, SolicitudEstado } from '../types';
 
 const estadoLabels: Record<SolicitudEstado, string> = {
@@ -19,6 +20,16 @@ const solicitudFilters: { id: SolicitudFilter; label: string }[] = [
   { id: 'archivadas', label: 'Archivadas' },
 ];
 
+function getRequestError(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (Array.isArray(message)) return message.join('. ');
+    if (typeof message === 'string') return message;
+    if (!error.response) return 'No fue posible conectar con el servidor.';
+  }
+  return 'No se pudo dar de baja la solicitud. Inténtalo nuevamente.';
+}
+
 export function GestionSolicitudesPage() {
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +39,8 @@ export function GestionSolicitudesPage() {
   const [activeFilter, setActiveFilter] = useState<SolicitudFilter>('pendientes');
   const [search, setSearch] = useState('');
   const [expandedSolicitudId, setExpandedSolicitudId] = useState<string | null>(null);
+  const [retirementId, setRetirementId] = useState<string | null>(null);
+  const [retirementReason, setRetirementReason] = useState('');
   const pendingCount = solicitudes.filter((solicitud) => solicitud.estado === 'pendiente').length;
   const reviewCount = solicitudes.filter((solicitud) => solicitud.estado === 'en_revision').length;
   const approvedCount = solicitudes.filter((solicitud) => solicitud.estado === 'aprobada').length;
@@ -88,6 +101,30 @@ export function GestionSolicitudesPage() {
       }
     } catch {
       setError('No se pudo actualizar el estado. La solicitud pudo cambiar desde otra sesión; recarga e inténtalo de nuevo.');
+    } finally {
+      setUpdatingId('');
+    }
+  }
+
+  async function retireApplication(solicitud: Solicitud) {
+    const motivo = retirementReason.trim();
+    if (motivo.length < 5) {
+      setError('Escribe un motivo de al menos 5 caracteres para dar de baja la solicitud.');
+      return;
+    }
+
+    setUpdatingId(solicitud.id);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await retireSolicitud(solicitud.id, motivo);
+      setSolicitudes((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setRetirementId(null);
+      setRetirementReason('');
+      setExpandedSolicitudId(null);
+      setNotice(`Solicitud de ${solicitud.nombres} ${solicitud.apellidos} dada de baja. Se conservó su historial.`);
+    } catch (requestError) {
+      setError(getRequestError(requestError));
     } finally {
       setUpdatingId('');
     }
@@ -201,14 +238,66 @@ export function GestionSolicitudesPage() {
                     <div><dt>Programa académico</dt><dd>{solicitud.programaAcademico}</dd></div>
                     <div><dt>Universidad</dt><dd>{solicitud.universidad}</dd></div>
                   </dl>
+                  {solicitud.estado === 'cancelada' && solicitud.motivoCancelacion && (
+                    <p className="retirement-record">
+                      <strong>Motivo de baja:</strong> {solicitud.motivoCancelacion}
+                    </p>
+                  )}
                   <div className="request-actions admin-request-actions">
                     {solicitud.estado === 'pendiente' && <button className="primary-button" disabled={updatingId === solicitud.id} onClick={() => void changeStatus(solicitud, 'en_revision')}>{updatingId === solicitud.id ? 'Guardando…' : 'Iniciar revisión'}</button>}
                     {solicitud.estado === 'en_revision' && <>
                       <button className="primary-button" disabled={updatingId === solicitud.id} onClick={() => void changeStatus(solicitud, 'aprobada')}>{updatingId === solicitud.id ? 'Guardando…' : 'Aprobar solicitud'}</button>
                       <button className="secondary-button" disabled={updatingId === solicitud.id} onClick={() => void changeStatus(solicitud, 'rechazada')}>Rechazar</button>
                     </>}
+                    {solicitud.estado === 'aprobada' && retirementId !== solicitud.id && (
+                      <button
+                        className="secondary-button retirement-trigger"
+                        disabled={updatingId === solicitud.id}
+                        onClick={() => {
+                          setRetirementId(solicitud.id);
+                          setRetirementReason('');
+                        }}
+                        type="button"
+                      >
+                        Dar de baja
+                      </button>
+                    )}
                     {!['pendiente', 'en_revision'].includes(solicitud.estado) && <span className="admin-request-finished">Proceso actualizado</span>}
                   </div>
+                  {retirementId === solicitud.id && (
+                    <form
+                      className="retirement-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void retireApplication(solicitud);
+                      }}
+                    >
+                      <p>Se conservará el registro. Si ya tiene habitación asignada, primero debe registrarse su salida.</p>
+                      <label htmlFor={`solicitud-baja-${solicitud.id}`}>Motivo de la baja *</label>
+                      <textarea
+                        id={`solicitud-baja-${solicitud.id}`}
+                        maxLength={500}
+                        minLength={5}
+                        onChange={(event) => setRetirementReason(event.target.value)}
+                        required
+                        rows={3}
+                        value={retirementReason}
+                      />
+                      <div className="retirement-form-actions">
+                        <button className="retirement-trigger" disabled={updatingId === solicitud.id} type="submit">
+                          {updatingId === solicitud.id ? 'Procesando…' : 'Confirmar baja'}
+                        </button>
+                        <button
+                          className="secondary-button"
+                          disabled={updatingId === solicitud.id}
+                          onClick={() => setRetirementId(null)}
+                          type="button"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               </article>
             );

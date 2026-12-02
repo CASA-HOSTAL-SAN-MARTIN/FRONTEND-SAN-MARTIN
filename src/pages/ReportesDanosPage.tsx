@@ -1,9 +1,15 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { createReporteDano, getReportesDanos } from '../api/client';
+import { Link } from 'react-router-dom';
+import {
+  createReporteDano,
+  getApplicantOnboardingStatus,
+  getReportesDanos,
+} from '../api/client';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
 import { Spinner } from '../components/ui/Spinner';
+import type { ApplicantOnboardingStatus } from '../types';
 import type { PrioridadReporteDano, ReporteDano } from '../types/reportes-danos';
 
 const minimumDescriptionLength = 10;
@@ -22,6 +28,9 @@ function reportNumber(report: ReporteDano) {
 }
 
 export function ReportesDanosPage() {
+  const isApplicant =
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem('userRole') === 'ASPIRANTE_RESIDENTE';
   const [habitacion, setHabitacion] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [prioridad, setPrioridad] = useState<PrioridadReporteDano>('media');
@@ -29,6 +38,9 @@ export function ReportesDanosPage() {
   const [motivoSinEvidencia, setMotivoSinEvidencia] = useState('');
   const [fileInputKey, setFileInputKey] = useState(0);
   const [reports, setReports] = useState<ReporteDano[]>([]);
+  const [applicantStatus, setApplicantStatus] = useState<ApplicantOnboardingStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(isApplicant);
+  const [statusError, setStatusError] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadingError, setLoadingError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -48,8 +60,32 @@ export function ReportesDanosPage() {
   }, []);
 
   useEffect(() => {
-    void loadReports();
-  }, [loadReports]);
+    if (!isApplicant) return;
+    let active = true;
+    setStatusLoading(true);
+    setStatusError('');
+    void getApplicantOnboardingStatus()
+      .then((status) => {
+        if (!active) return;
+        setApplicantStatus(status);
+        if (status.asignacion) {
+          setHabitacion(`Habitación ${status.asignacion.habitacionNumero}`);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setStatusError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) setStatusLoading(false);
+      });
+    return () => { active = false; };
+  }, [isApplicant]);
+
+  useEffect(() => {
+    if (!isApplicant || applicantStatus?.asignacion) {
+      void loadReports();
+    }
+  }, [applicantStatus?.asignacion, isApplicant, loadReports]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,25 +130,59 @@ export function ReportesDanosPage() {
 
   return (
     <main className="app-shell report-page">
-      <header className="topbar">
+      <section className="admin-requests-hero report-page-hero">
         <div>
-          <p className="eyebrow">Casa Estudiantil San Martín</p>
-          <h1>Reportes de daños y novedades</h1>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> MANTENIMIENTO Y BIENESTAR</p>
+          <h2>Reportes de daños y novedades</h2>
+          <p>Cuéntanos qué sucedió y consulta el seguimiento de tus reportes desde un solo lugar.</p>
         </div>
-      </header>
-      <section className="hero">
-        <p className="eyebrow">Mantenimiento</p>
-        <h2>Cuéntanos qué sucedió</h2>
-        <p>Registra un daño o una novedad y consulta el estado de tus reportes.</p>
+        <aside className="admin-requests-total">
+          <span>Reportes registrados</span>
+          <strong>{reports.length}</strong>
+        </aside>
       </section>
 
+      {isApplicant && statusLoading && <Spinner label="Verificando la asignación de tu habitación..." />}
+      {isApplicant && statusError && (
+        <ErrorAlert message={statusError} onRetry={() => {
+          setStatusError('');
+          setStatusLoading(true);
+          void getApplicantOnboardingStatus()
+            .then((status) => {
+              setApplicantStatus(status);
+              if (status.asignacion) setHabitacion(`Habitación ${status.asignacion.habitacionNumero}`);
+            })
+            .catch((error: unknown) => setStatusError(getErrorMessage(error)))
+            .finally(() => setStatusLoading(false));
+        }} retrying={statusLoading} />
+      )}
+      {isApplicant && !statusLoading && !statusError && applicantStatus && !applicantStatus.asignacion && (
+        <section className="applicant-wait-card report-wait-card" role="status">
+          <span className="applicant-wait-icon" aria-hidden="true">…</span>
+          <div>
+            <p className="eyebrow">Módulo temporalmente no disponible</p>
+            <h3>Espera a que se te asigne una habitación</h3>
+            <p>
+              Cuando Bienestar registre tu asignación, podrás reportar daños de tu habitación desde aquí.
+              Mientras tanto, revisa el avance en <Link to="/mi-solicitud">Mi proceso</Link>.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {(!isApplicant || applicantStatus?.asignacion) && (
+      <>
       <section className="card report-form-card" aria-labelledby="report-form-title">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Nuevo reporte</p>
             <h3 id="report-form-title">Información de la novedad</h3>
           </div>
-          <span className="required-note">Los campos marcados con * son obligatorios</span>
+          <span className="required-note">
+            {isApplicant && applicantStatus?.asignacion
+              ? `Habitación asignada ${applicantStatus.asignacion.habitacionNumero}`
+              : 'Los campos marcados con * son obligatorios'}
+          </span>
         </div>
         <form className="form-grid report-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
           <label>
@@ -121,6 +191,7 @@ export function ReportesDanosPage() {
               autoComplete="off"
               maxLength={40}
               onChange={(event) => setHabitacion(event.target.value)}
+              readOnly={isApplicant}
               required
               value={habitacion}
             />
@@ -220,6 +291,8 @@ export function ReportesDanosPage() {
           </div>
         )}
       </section>
+      </>
+      )}
     </main>
   );
 }

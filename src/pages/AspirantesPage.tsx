@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
-import { createAspirante, getAspirantes, updateAspirante } from '../api/client';
+import { createAspirante, getAspirantes, retireAspirante, updateAspirante } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import type { Aspirante, AspiranteAuditEntry, AspirantePayload } from '../types';
 
@@ -56,6 +56,9 @@ export function AspirantesPage() {
   const [directoryLoaded, setDirectoryLoaded] = useState(false);
   const [directoryLoading, setDirectoryLoading] = useState(false);
   const [selectedAspirante, setSelectedAspirante] = useState<Aspirante | null>(null);
+  const [retirementId, setRetirementId] = useState<string | null>(null);
+  const [retirementReason, setRetirementReason] = useState('');
+  const [retiringId, setRetiringId] = useState('');
   const [auditHistory, setAuditHistory] = useState<AspiranteAuditEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -170,7 +173,7 @@ export function AspirantesPage() {
       numDoc: aspirante.numDoc,
       edad: String(aspirante.edad),
       programa: aspirante.programa,
-      promedio: String(aspirante.promedio),
+      promedio: aspirante.promedio === null ? '' : String(aspirante.promedio),
       universidad: 'Universidad del Otún',
       estrato: aspirante.socioeconomico?.estrato ? String(aspirante.socioeconomico.estrato) : '1',
       ciudadOrigen: aspirante.socioeconomico?.ciudadOrigen ?? '',
@@ -204,6 +207,34 @@ export function AspirantesPage() {
       setError(getApiError(requestError));
     } finally {
       setDirectoryLoading(false);
+    }
+  }
+
+  async function handleRetireAspirante(
+    event: FormEvent<HTMLFormElement>,
+    aspirante: Aspirante,
+  ) {
+    event.preventDefault();
+    const motivo = retirementReason.trim();
+    if (motivo.length < 5) {
+      setError('Escribe un motivo de al menos 5 caracteres para dar de baja al aspirante.');
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setRetiringId(aspirante.id);
+    try {
+      await retireAspirante(aspirante.id, motivo);
+      setAspirantes((current) => current.filter((item) => item.id !== aspirante.id));
+      setSelectedAspirante((current) => current?.id === aspirante.id ? null : current);
+      setRetirementId(null);
+      setRetirementReason('');
+      setNotice(`Ficha de ${aspirante.nombreCompleto} dada de baja. Se conservó su historial.`);
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setRetiringId('');
     }
   }
 
@@ -665,7 +696,56 @@ export function AspirantesPage() {
                     >
                       Editar
                     </button>
+                    <button
+                      aria-label={`Dar de baja a ${aspirante.nombreCompleto}`}
+                      className="retirement-trigger"
+                      disabled={retiringId === aspirante.id}
+                      onClick={() => {
+                        setRetirementId(retirementId === aspirante.id ? null : aspirante.id);
+                        setRetirementReason('');
+                        setError('');
+                      }}
+                      type="button"
+                    >
+                      Dar de baja
+                    </button>
                   </div>
+                  {retirementId === aspirante.id && (
+                    <form
+                      aria-label={`Baja de ${aspirante.nombreCompleto}`}
+                      className="retirement-form aspirante-retirement-form"
+                      onSubmit={(event) => void handleRetireAspirante(event, aspirante)}
+                    >
+                      <p>La ficha se conservará como inactiva. No es posible dar de baja a una persona con habitación asignada.</p>
+                      <label htmlFor={`aspirante-baja-${aspirante.id}`}>Motivo de la baja *</label>
+                      <textarea
+                        id={`aspirante-baja-${aspirante.id}`}
+                        maxLength={500}
+                        minLength={5}
+                        onChange={(event) => setRetirementReason(event.target.value)}
+                        required
+                        rows={3}
+                        value={retirementReason}
+                      />
+                      <div className="retirement-form-actions">
+                        <button
+                          className="retirement-trigger"
+                          disabled={retiringId === aspirante.id}
+                          type="submit"
+                        >
+                          {retiringId === aspirante.id ? 'Procesando…' : 'Confirmar baja'}
+                        </button>
+                        <button
+                          className="secondary-button"
+                          disabled={retiringId === aspirante.id}
+                          onClick={() => setRetirementId(null)}
+                          type="button"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </article>
               ))}
             </div>
@@ -690,7 +770,7 @@ export function AspirantesPage() {
               <dl className="aspirante-info-details">
                 <div><dt>Documento</dt><dd>{selectedAspirante.numDoc}</dd></div>
                 <div><dt>Programa académico</dt><dd>{selectedAspirante.programa}</dd></div>
-                <div><dt>Promedio</dt><dd>{selectedAspirante.promedio}</dd></div>
+                <div><dt>Promedio</dt><dd>{selectedAspirante.promedio ?? 'No registrado'}</dd></div>
                 <div><dt>Edad</dt><dd>{selectedAspirante.edad} años</dd></div>
                 <div>
                   <dt>Condición</dt>

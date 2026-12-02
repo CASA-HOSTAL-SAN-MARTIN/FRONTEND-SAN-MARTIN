@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { Link } from 'react-router-dom';
 import { createEntradaListaEspera, getListaEspera, updateEntradaListaEspera } from '../api/client';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
@@ -61,7 +60,6 @@ export function ListaEsperaPage() {
 
   const { user } = useAuth();
   const canManage = user?.roles.some((role) => authorizedRoles.includes(role)) ?? false;
-  const canManageContracts = user?.roles.some((role) => role === 'ADMIN_SISTEMA' || role === 'ADMIN_FUNDACION') ?? false;
 
   const loadListaEspera = useCallback(async () => {
     setLoading(true);
@@ -124,6 +122,9 @@ export function ListaEsperaPage() {
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const startIndex = (safeCurrentPage - 1) * pageSize;
   const paginatedEntries = filteredEntries.slice(startIndex, startIndex + pageSize);
+  const pendingCount = entries.filter((entry) => entry.estado === 'pendiente').length;
+  const assignedCount = entries.filter((entry) => entry.estado === 'asignado').length;
+  const retiredCount = entries.filter((entry) => entry.estado === 'retirado').length;
 
   // Add aspirante to waitlist
   async function handleAddEntry(event: FormEvent<HTMLFormElement>) {
@@ -179,37 +180,29 @@ export function ListaEsperaPage() {
   }
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <Link className="brand" to="/">
-          <span className="brand-seal">SM</span>
-          <span className="brand-name">
-            CASA ESTUDIANTIL<strong>SAN MARTÍN</strong>
-          </span>
-        </Link>
-        <div className="header-actions">
-          <Link className="header-link" to="/">Solicitudes</Link>
-          <span className="header-page active">Lista de espera</span>
-          <Link className="header-link" to="/camas">Estado de camas</Link>
-          {canManageContracts && <Link className="header-link" to="/contratos">Contratos</Link>}
-          <span className="topbar-divider" />
-          <span className="header-mark">CS</span>
-        </div>
-      </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow hero-label"><span aria-hidden="true">▣</span> Admisiones y Bienestar</p>
-          <h2>Gestión de lista de espera unificada</h2>
+    <main className="app-shell waitlist-page">
+      <section className="admin-requests-hero waitlist-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> ADMISIONES Y BIENESTAR</p>
+          <h2>Lista de espera</h2>
           <p>
-            Centraliza los aspirantes en espera de asignación de cupo. Orden oficial de prioridad por
-            llegada y criterios de vulnerabilidad de Bienestar Universitario.
+            Aspirantes con perfil completo, listos para que Bienestar les asigne una habitación.
+            Las fichas se incorporan automáticamente al completar el perfil.
           </p>
-          <span className="hero-rule" />
         </div>
-        <div className="hero-image">
-          <img src="/university-building.png" alt="Edificio universitario rodeado de jardines" />
-        </div>
+        <aside className="admin-requests-total">
+          <span>Personas en espera</span>
+          <strong>{pendingCount}</strong>
+          <button className="admin-requests-refresh" onClick={() => void loadListaEspera()} type="button">
+            Actualizar lista
+          </button>
+        </aside>
+      </section>
+
+      <section className="waitlist-metrics" aria-label="Resumen de la lista">
+        <article><span>En espera</span><strong>{pendingCount}</strong><small>Requieren asignación</small></article>
+        <article><span>Con habitación</span><strong>{assignedCount}</strong><small>Asignación registrada</small></article>
+        <article><span>Retirados</span><strong>{retiredCount}</strong><small>Ya no están activos</small></article>
       </section>
 
       {/* Role notice if not authorized */}
@@ -232,7 +225,7 @@ export function ListaEsperaPage() {
       )}
       {loadError && <ErrorAlert message={loadError} onRetry={() => void loadListaEspera()} retrying={loading} />}
 
-      <section className="card" style={{ display: 'block', marginBottom: '24px' }}>
+      <section className="card waitlist-panel" style={{ display: 'block', marginBottom: '24px' }}>
         <div className="section-heading" style={{ flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <p className="eyebrow">Control unificado</p>
@@ -285,7 +278,7 @@ export function ListaEsperaPage() {
 
         {/* Filters Toolbar */}
         <div
-          className="board-toolbar"
+          className="board-toolbar waitlist-toolbar"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -413,7 +406,7 @@ export function ListaEsperaPage() {
                         <td style={{ padding: '12px 10px' }}>
                           <strong>{entry.aspirante?.nombreCompleto ?? 'Aspirante registrado'}</strong>
                           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                            ID: <code>{entry.aspiranteId.slice(0, 8)}...</code>
+                            ID: <code className="waitlist-aspirant-id">{entry.aspiranteId}</code>
                             {entry.aspirante?.vulnerabilidad && (
                               <span
                                 style={{

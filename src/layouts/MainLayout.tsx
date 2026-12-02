@@ -38,7 +38,10 @@ export function MainLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
-  const visibleLinks = moduleLinks.filter((item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)));
+  const isApplicant = user?.roles.includes('ASPIRANTE_RESIDENTE') ?? false;
+  const visibleLinks = isApplicant
+    ? [{ to: '/mi-solicitud', label: 'Mi proceso' }]
+    : moduleLinks.filter((item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)));
   const isAdmin = roleAccess.admin.some((role) => user?.roles.includes(role));
   const visibleAdminLinks = adminLinks.filter(
     (item) => !item.roles || item.roles.some((role) => user?.roles.includes(role)),

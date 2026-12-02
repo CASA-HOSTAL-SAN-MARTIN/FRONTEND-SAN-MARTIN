@@ -25,6 +25,8 @@ export type Solicitud = SolicitudPayload & {
   id: string;
   radicado: string;
   estado: SolicitudEstado;
+  motivoCancelacion?: string | null;
+  fechaCancelacion?: string | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -1,13 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAspirante, getAspirantes, updateAspirante } from '../../src/api/client';
+import {
+  createAspirante,
+  getAspirantes,
+  retireAspirante,
+  updateAspirante,
+} from '../../src/api/client';
 import { AspirantesPage } from '../../src/pages/AspirantesPage';
 import type { Aspirante } from '../../src/types';
 
 vi.mock('../../src/api/client', () => ({
   createAspirante: vi.fn(),
   getAspirantes: vi.fn(),
+  retireAspirante: vi.fn(),
   updateAspirante: vi.fn(),
 }));
 
@@ -53,6 +59,7 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     localStorage.clear();
     vi.mocked(createAspirante).mockResolvedValue(mockAspiranteMenor);
     vi.mocked(getAspirantes).mockResolvedValue([mockAspiranteMenor]);
+    vi.mocked(retireAspirante).mockResolvedValue(undefined);
     vi.mocked(updateAspirante).mockResolvedValue({
       ...mockAspiranteMenor,
       nombreCompleto: 'Carlos Rodríguez Actualizado',
@@ -169,6 +176,19 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     ).toBeInTheDocument();
   });
 
+  it('muestra los promedios históricos desconocidos sin inventar un valor', async () => {
+    vi.mocked(getAspirantes).mockResolvedValue([{ ...mockAspiranteMenor, promedio: null }]);
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /Directorio de aspirantes/i }));
+    await screen.findByText(mockAspiranteMenor.nombreCompleto);
+    fireEvent.click(screen.getByRole('button', { name: 'Información' }));
+
+    expect(screen.getByText('No registrado')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar ficha de Carlos Rodríguez' }));
+    expect(screen.getByLabelText('Promedio académico acumulado *')).toHaveValue(null);
+  });
+
   it('registra en el historial de modificaciones los cambios tras una edición', async () => {
     renderPage();
 
@@ -209,5 +229,27 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'El documento ya se encuentra registrado',
     );
+  });
+
+  it('lets an administrator retire an applicant with a reason', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Directorio de aspirantes/i }));
+    await screen.findByText(mockAspiranteMenor.nombreCompleto);
+    fireEvent.click(screen.getByRole('button', {
+      name: `Dar de baja a ${mockAspiranteMenor.nombreCompleto}`,
+    }));
+    fireEvent.change(screen.getByLabelText('Motivo de la baja *'), {
+      target: { value: 'La persona desistió del proceso.' },
+    });
+    fireEvent.submit(screen.getByRole('button', { name: 'Confirmar baja' }).closest('form')!);
+
+    await waitFor(() => {
+      expect(retireAspirante).toHaveBeenCalledWith(
+        mockAspiranteMenor.id,
+        'La persona desistió del proceso.',
+      );
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/dada de baja/);
+    expect(screen.queryByText(mockAspiranteMenor.nombreCompleto)).not.toBeInTheDocument();
   });
 });

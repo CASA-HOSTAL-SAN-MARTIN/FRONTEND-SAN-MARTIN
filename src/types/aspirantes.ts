@@ -14,8 +14,9 @@ export type AspiranteSocioeconomico = {
   observaciones?: string;
 };
 
-export type Aspirante = AspirantePayload & {
+export type Aspirante = Omit<AspirantePayload, 'promedio'> & {
   id: string;
+  promedio: number | null;
   esMenorDeEdad: boolean;
   socioeconomico?: AspiranteSocioeconomico;
   createdAt?: string;
@@ -27,6 +28,38 @@ export type AspiranteAuditEntry = {
   timestamp: string;
   usuario?: string;
   campo: string;
-  valorAnterior: string | number;
-  valorNuevo: string | number;
+  valorAnterior: string | number | null;
+  valorNuevo: string | number | null;
+};
+
+export type ApplicantOnboardingStatus = {
+  solicitud: {
+    id: string;
+    radicado: string;
+    estado: 'pendiente' | 'en_revision' | 'aprobada' | 'rechazada' | 'cancelada';
+    nombres: string;
+    apellidos: string;
+    numeroDocumento: string;
+    correo: string;
+    telefono: string;
+    programaAcademico: string;
+    universidad: string;
+    createdAt: string;
+  };
+  aspirante: Aspirante | null;
+  listaEspera: {
+    id: string;
+    estado: 'pendiente' | 'asignado' | 'retirado';
+    createdAt: string;
+  } | null;
+  asignacion: {
+    camaId: string;
+    habitacionNumero: number;
+    fechaAsignacion: string;
+  } | null;
+};
+
+export type CompleteApplicantProfilePayload = {
+  edad: number;
+  promedio: number;
 };
