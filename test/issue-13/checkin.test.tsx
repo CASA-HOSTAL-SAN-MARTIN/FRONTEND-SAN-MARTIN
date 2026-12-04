@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCheckIn, getCheckIn, uploadEvidenciasCheckIn } from '../../src/api/client';
+import {
+  createCheckIn,
+  getAsignacionActivaEstudiante,
+  getCheckIn,
+  uploadEvidenciasCheckIn,
+} from '../../src/api/client';
 import { CheckInPage } from '../../src/pages/CheckInPage';
 import type { CheckIn } from '../../src/types/checkin';
 
 vi.mock('../../src/api/client', () => ({
   createCheckIn: vi.fn(),
+  getAsignacionActivaEstudiante: vi.fn(),
   getCheckIn: vi.fn(),
   uploadEvidenciasCheckIn: vi.fn(),
 }));
@@ -69,6 +75,45 @@ describe('Interfaz de Check-in e Inventario Inicial de Habitaciones (Issue-13)',
     ).toBeInTheDocument();
     expect(screen.getByText('Inventario inicial de la habitación')).toBeInTheDocument();
     expect(screen.getByLabelText(/ambiente del ítem 1/i)).toBeInTheDocument();
+  });
+
+  it('autocompleta habitación y cama desde la asignación activa del estudiante', async () => {
+    vi.mocked(getAsignacionActivaEstudiante).mockResolvedValueOnce({
+      estudiante: {
+        id: '883f61bb-3372-4c4d-bcb4-14257504b9b6',
+        nombreCompleto: 'Laura Gómez',
+        numDoc: '1023456789',
+        programa: 'Ingeniería de Sistemas',
+      },
+      asignacion: {
+        id: 'asignacion-1',
+        fechaAsignacion: '2026-03-01T10:00:00.000Z',
+      },
+      cama: {
+        id: 'cama-101-b',
+        numero: 2,
+        habitacion: { id: 'hab-101', numero: 101 },
+      },
+    });
+
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText(/estudiante \(identificación\) \*/i), {
+      target: { value: '883f61bb-3372-4c4d-bcb4-14257504b9b6' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar asignación' }));
+
+    await waitFor(() => {
+      expect(getAsignacionActivaEstudiante).toHaveBeenCalledWith(
+        '883f61bb-3372-4c4d-bcb4-14257504b9b6',
+      );
+    });
+
+    expect(await screen.findByText('Laura Gómez')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^habitación \*/i)).toHaveValue('101');
+    expect(screen.getByLabelText(/cama \(opcional\)/i)).toHaveValue('cama-101-b');
+    expect(screen.getByText('Habitación 101')).toBeInTheDocument();
+    expect(screen.getByText('Cama 2')).toBeInTheDocument();
   });
 
   it('carga una lista de verificación estándar de la habitación', () => {

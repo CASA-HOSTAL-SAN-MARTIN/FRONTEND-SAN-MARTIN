@@ -63,6 +63,13 @@ function formatDate(value?: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es-CO');
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '·';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function EstadoCuentaPage() {
   const [activeTab, setActiveTab] = useState<'general' | 'consulta' | 'acuerdos'>('general');
   const [estadosCuenta, setEstadosCuenta] = useState<EstadoCuentaResidente[]>([]);
@@ -223,7 +230,7 @@ export function EstadoCuentaPage() {
   }
 
   return (
-    <main className="app-shell cartera-page">
+    <main className="app-shell admin-requests-page payment-page cartera-page">
       {/* Header Institucional */}
       <header className="topbar">
         <Link className="brand" to="/">
@@ -241,40 +248,50 @@ export function EstadoCuentaPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="cartera-hero">
-        <p className="eyebrow">Control de Cartera y Facturación</p>
-        <h2>Estado de Cuenta, Saldos Pendientes y Mora</h2>
-        <p>
-          Seguimiento exhaustivo de cánones de alojamiento facturados, verificación de saldos pendientes, cálculo de días de mora y registro de acuerdos de pago de la Casa Estudiantil San Martín.
-        </p>
+      <section className="admin-requests-hero cartera-hero-banner">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> GESTIÓN DE CARTERA</p>
+          <h2>Estado de Cuenta, Saldos Pendientes y Mora</h2>
+          <p>
+            Seguimiento exhaustivo de cánones de alojamiento facturados, verificación de saldos pendientes, cálculo de días de mora y registro de acuerdos de pago de la Casa Estudiantil San Martín.
+          </p>
+        </div>
+        <div className="admin-requests-total">
+          <span>Residentes en cartera</span>
+          <strong>{loading ? '—' : stats.totalResidentes}</strong>
+          <button
+            className="admin-requests-refresh"
+            type="button"
+            disabled={loading}
+            onClick={() => void loadData()}
+          >
+            {loading ? 'Actualizando…' : '↻ Actualizar cartera'}
+          </button>
+        </div>
       </section>
 
       {/* Tarjetas de Indicadores / KPIs */}
-      <section className="cartera-kpis-grid" aria-label="Indicadores de cartera y mora">
-        <div className="cartera-kpi-card">
-          <span className="kpi-label">Cartera Total Pendiente</span>
-          <strong className="kpi-value text-slate-800">{formatCOP(stats.carteraTotal)}</strong>
-          <span className="kpi-subtext">Saldo acumulado por cobrar</span>
-        </div>
-        <div className="cartera-kpi-card">
-          <span className="kpi-label">Monto Total en Mora</span>
-          <strong className={`kpi-value ${stats.totalMora > 0 ? 'text-red-700' : 'text-slate-700'}`}>
-            {formatCOP(stats.totalMora)}
-          </strong>
-          <span className="kpi-subtext">Obligaciones vencidas impagas</span>
-        </div>
-        <div className="cartera-kpi-card">
-          <span className="kpi-label">Residentes en Mora</span>
-          <strong className={`kpi-value ${stats.enMoraCount > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-            {stats.enMoraCount}
-          </strong>
-          <span className="kpi-subtext">Estudiantes con cartera vencida</span>
-        </div>
-        <div className="cartera-kpi-card">
-          <span className="kpi-label">Residentes al Día / Becados</span>
-          <strong className="kpi-value text-emerald-700">{stats.alDiaCount}</strong>
-          <span className="kpi-subtext">De {stats.totalResidentes} registrados</span>
-        </div>
+      <section className="admin-request-metrics" aria-label="Indicadores de cartera y mora">
+        <article className="metric-review">
+          <span>Cartera Total Pendiente</span>
+          <strong>{formatCOP(stats.carteraTotal)}</strong>
+          <small>Saldo acumulado por cobrar</small>
+        </article>
+        <article className={stats.totalMora > 0 ? 'metric-danger' : ''}>
+          <span>Monto Total en Mora</span>
+          <strong>{formatCOP(stats.totalMora)}</strong>
+          <small>Obligaciones vencidas impagas</small>
+        </article>
+        <article className={stats.enMoraCount > 0 ? 'metric-danger' : 'metric-approved'}>
+          <span>Residentes en Mora</span>
+          <strong>{stats.enMoraCount}</strong>
+          <small>Estudiantes con cartera vencida</small>
+        </article>
+        <article className="metric-approved">
+          <span>Residentes al Día / Becados</span>
+          <strong>{stats.alDiaCount}</strong>
+          <small>De {stats.totalResidentes} registrados</small>
+        </article>
       </section>
 
       {/* Notificaciones globales */}
@@ -290,7 +307,7 @@ export function EstadoCuentaPage() {
       )}
 
       {/* Navegación por pestañas */}
-      <nav className="tabs cartera-tabs" aria-label="Secciones de estado de cuenta">
+      <nav className="tabs payment-tabs cartera-tabs" aria-label="Secciones de estado de cuenta">
         <button
           className={`tab ${activeTab === 'general' ? 'active' : ''}`}
           type="button"
@@ -317,19 +334,14 @@ export function EstadoCuentaPage() {
       {/* PESTAÑA 1: TABLERO GENERAL DE CARTERA */}
       {activeTab === 'general' && (
         <section className="cartera-list-section">
-          <div className="section-heading">
+          <div className="section-heading cartera-section-heading">
             <div>
               <p className="eyebrow">Gestión de cartera institucional</p>
               <h3>Consolidado de Saldos y Morosidad por Residente</h3>
             </div>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-            >
-              {loading ? 'Cargando...' : '🔄 Actualizar cartera'}
-            </button>
+            <span className="cartera-corte-label">
+              Corte: {new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })}
+            </span>
           </div>
 
           {/* Barra de Filtros */}
@@ -399,8 +411,13 @@ export function EstadoCuentaPage() {
                       <tr key={ec.id}>
                         <td>
                           <div className="resident-cell">
-                            <strong>{ec.residenteNombre}</strong>
-                            <span className="table-subinfo">C.C. {ec.numeroDocumento}</span>
+                            <span className="resident-avatar" aria-hidden="true">
+                              {getInitials(ec.residenteNombre)}
+                            </span>
+                            <div className="resident-cell-copy">
+                              <strong>{ec.residenteNombre}</strong>
+                              <span className="table-subinfo">C.C. {ec.numeroDocumento}</span>
+                            </div>
                           </div>
                         </td>
                         <td>

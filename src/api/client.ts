@@ -6,6 +6,7 @@ import type {
   ApplicantOnboardingStatus,
   CompleteApplicantProfilePayload,
   Asignacion,
+  AsignacionActivaEstudiante,
   Cama,
   CamaEstado,
   EntradaListaEspera,
@@ -121,6 +122,10 @@ export async function retireSolicitud(id: string, motivo: string) {
   return data;
 }
 
+export async function deleteSolicitud(id: string) {
+  await apiClient.delete(`/api/solicitudes/${encodeURIComponent(id)}`);
+}
+
 export async function requestPasswordRecovery(identificador: string) {
   const { data } = await apiClient.post<{ message: string }>(
     '/api/auth/password/recovery',
@@ -190,6 +195,13 @@ export async function createAsignacion(payload: { estudianteId: string; camaId: 
 export async function getHistorialCama(camaId: string) {
   const { data } = await apiClient.get<HistorialAsignacion[]>(
     `/api/camas/${encodeURIComponent(camaId)}/historial`,
+  );
+  return data;
+}
+
+export async function getAsignacionActivaEstudiante(estudianteId: string) {
+  const { data } = await apiClient.get<AsignacionActivaEstudiante>(
+    `/api/asignaciones/estudiante/${encodeURIComponent(estudianteId)}/activa`,
   );
   return data;
 }
@@ -365,13 +377,23 @@ export async function getPerfil(): Promise<import('../types/auth').User> {
   return data;
 }
 
+export async function createUsuario(payload: import('../types/usuarios').CreateUsuarioPayload) {
+  const { data } = await apiClient.post<import('../types/usuarios').UsuarioCreado>(
+    '/api/usuarios',
+    payload,
+  );
+  return data;
+}
+
 export async function createAspirante(payload: AspirantePayload) {
   const { data } = await apiClient.post<Aspirante>('/api/aspirantes', payload);
   return data;
 }
 
-export async function getAspirantes() {
-  const { data } = await apiClient.get<Aspirante[]>('/api/aspirantes');
+export async function getAspirantes(includeRetired = false) {
+  const { data } = await apiClient.get<Aspirante[]>('/api/aspirantes', {
+    params: includeRetired ? { incluirBaja: true } : undefined,
+  });
   return data;
 }
 
@@ -395,6 +417,10 @@ export async function retireAspirante(id: string, motivo: string) {
     `/api/aspirantes/${encodeURIComponent(id)}/baja`,
     { motivo },
   );
+}
+
+export async function deleteAspirante(id: string) {
+  await apiClient.delete(`/api/aspirantes/${encodeURIComponent(id)}`);
 }
 
 export async function getListaEspera() {

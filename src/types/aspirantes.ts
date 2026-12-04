@@ -18,6 +18,7 @@ export type Aspirante = Omit<AspirantePayload, 'promedio'> & {
   id: string;
   promedio: number | null;
   esMenorDeEdad: boolean;
+  activo: boolean;
   socioeconomico?: AspiranteSocioeconomico;
   createdAt?: string;
   updatedAt?: string;

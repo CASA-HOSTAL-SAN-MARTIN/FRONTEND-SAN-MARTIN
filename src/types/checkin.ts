@@ -30,6 +30,9 @@ export type CheckIn = Omit<CheckInPayload, 'items'> & {
   id: string;
   numero?: string | number;
   estado?: string;
+  estudianteNombre?: string | null;
+  estudianteDocumento?: string | null;
+  estudiantePrograma?: string | null;
   items: ItemInventario[];
   evidencias?: EvidenciaCheckIn[];
   fechaRegistro?: string;

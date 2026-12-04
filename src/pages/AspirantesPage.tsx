@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
-import { createAspirante, getAspirantes, retireAspirante, updateAspirante } from '../api/client';
+import { createAspirante, deleteAspirante, getAspirantes, retireAspirante, updateAspirante } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import type { Aspirante, AspiranteAuditEntry, AspirantePayload } from '../types';
 
@@ -59,6 +59,7 @@ export function AspirantesPage() {
   const [retirementId, setRetirementId] = useState<string | null>(null);
   const [retirementReason, setRetirementReason] = useState('');
   const [retiringId, setRetiringId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
   const [auditHistory, setAuditHistory] = useState<AspiranteAuditEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -66,6 +67,7 @@ export function AspirantesPage() {
 
   const { user: authenticatedUser } = useAuth();
   const currentRole = authenticatedUser?.roles[0] ?? null;
+  const canDeletePermanently = authenticatedUser?.roles.includes('ADMIN_SISTEMA') ?? false;
   const canManageContracts = currentRole === 'ADMIN_SISTEMA' || currentRole === 'ADMIN_FUNDACION';
   const normalizedSearch = directorySearch.trim().toLocaleLowerCase('es');
   const filteredAspirantes = aspirantes.filter((aspirante) =>
@@ -201,7 +203,7 @@ export function AspirantesPage() {
     setError('');
     setDirectoryLoading(true);
     try {
-      setAspirantes(await getAspirantes());
+      setAspirantes(await getAspirantes(true));
       setDirectoryLoaded(true);
     } catch (requestError) {
       setError(getApiError(requestError));
@@ -226,7 +228,9 @@ export function AspirantesPage() {
     setRetiringId(aspirante.id);
     try {
       await retireAspirante(aspirante.id, motivo);
-      setAspirantes((current) => current.filter((item) => item.id !== aspirante.id));
+      setAspirantes((current) => current.map((item) =>
+        item.id === aspirante.id ? { ...item, activo: false } : item,
+      ));
       setSelectedAspirante((current) => current?.id === aspirante.id ? null : current);
       setRetirementId(null);
       setRetirementReason('');
@@ -235,6 +239,27 @@ export function AspirantesPage() {
       setError(getApiError(requestError));
     } finally {
       setRetiringId('');
+    }
+  }
+
+  async function handleDeleteAspirante(aspirante: Aspirante) {
+    const confirmed = window.confirm(
+      `¿Eliminar permanentemente la ficha de ${aspirante.nombreCompleto}? Esta acción no se puede deshacer. La eliminación se bloqueará si existe historial relacionado.`,
+    );
+    if (!confirmed) return;
+
+    setError('');
+    setNotice('');
+    setDeletingId(aspirante.id);
+    try {
+      await deleteAspirante(aspirante.id);
+      setAspirantes((current) => current.filter((item) => item.id !== aspirante.id));
+      setSelectedAspirante((current) => current?.id === aspirante.id ? null : current);
+      setNotice(`La ficha inactiva de ${aspirante.nombreCompleto} se eliminó permanentemente.`);
+    } catch (requestError) {
+      setError(getApiError(requestError));
+    } finally {
+      setDeletingId('');
     }
   }
 
@@ -676,6 +701,9 @@ export function AspirantesPage() {
                     <strong>{aspirante.nombreCompleto}</strong>
                     <span>Documento: {aspirante.numDoc}</span>
                     <span>{aspirante.programa}</span>
+                    <span className={`status ${aspirante.activo ? 'status-aprobada' : 'status-cancelada'}`}>
+                      {aspirante.activo ? 'Activa' : 'Inactiva'}
+                    </span>
                   </div>
                   <div className="aspirante-directory-actions">
                     <button
@@ -688,15 +716,15 @@ export function AspirantesPage() {
                     >
                       Información
                     </button>
-                    <button
+                    {aspirante.activo && <button
                       aria-label={`Editar ficha de ${aspirante.nombreCompleto}`}
                       className="primary-button"
                       onClick={() => handleStartEditing(aspirante)}
                       type="button"
                     >
                       Editar
-                    </button>
-                    <button
+                    </button>}
+                    {aspirante.activo && <button
                       aria-label={`Dar de baja a ${aspirante.nombreCompleto}`}
                       className="retirement-trigger"
                       disabled={retiringId === aspirante.id}
@@ -708,9 +736,18 @@ export function AspirantesPage() {
                       type="button"
                     >
                       Dar de baja
-                    </button>
+                    </button>}
+                    {canDeletePermanently && !aspirante.activo && <button
+                      aria-label={`Eliminar permanentemente ficha de ${aspirante.nombreCompleto}`}
+                      className="retirement-trigger"
+                      disabled={deletingId === aspirante.id}
+                      onClick={() => void handleDeleteAspirante(aspirante)}
+                      type="button"
+                    >
+                      {deletingId === aspirante.id ? 'Eliminando…' : 'Eliminar permanentemente'}
+                    </button>}
                   </div>
-                  {retirementId === aspirante.id && (
+                  {aspirante.activo && retirementId === aspirante.id && (
                     <form
                       aria-label={`Baja de ${aspirante.nombreCompleto}`}
                       className="retirement-form aspirante-retirement-form"

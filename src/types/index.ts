@@ -58,6 +58,27 @@ export type HistorialAsignacion = {
   fechaFinalizacion: string | null;
 };
 
+export type AsignacionActivaEstudiante = {
+  estudiante: {
+    id: string;
+    nombreCompleto: string;
+    numDoc: string;
+    programa: string;
+  };
+  asignacion: {
+    id: string;
+    fechaAsignacion: string;
+  };
+  cama: {
+    id: string;
+    numero: number;
+    habitacion: {
+      id: string;
+      numero: number;
+    };
+  };
+};
+
 export * from './aspirantes';
 export * from './auth';
 export * from './becas';
@@ -70,3 +91,4 @@ export * from './lista-espera';
 export * from './mantenimiento';
 export * from './pagos';
 export * from './reportes-danos';
+export * from './usuarios';

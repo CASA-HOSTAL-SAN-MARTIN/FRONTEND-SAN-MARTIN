@@ -25,6 +25,7 @@ import { SetPasswordPage } from './pages/SetPasswordPage';
 import { MiSolicitudPage } from './pages/MiSolicitudPage';
 import { GestionSolicitudesPage } from './pages/GestionSolicitudesPage';
 import { ConsultarCupoPage } from './pages/ConsultarCupoPage';
+import { UsuariosPage } from './pages/UsuariosPage';
 
 export default function App() {
   return (
@@ -132,6 +133,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MainLayout><EstadoCuentaPage /></MainLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/usuarios"
+            element={
+              <ProtectedRoute roles={roleAccess.users}>
+                <MainLayout><UsuariosPage /></MainLayout>
               </ProtectedRoute>
             }
           />

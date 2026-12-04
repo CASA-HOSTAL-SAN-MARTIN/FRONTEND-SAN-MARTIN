@@ -301,7 +301,7 @@ export function PagosPage() {
   }
 
   return (
-    <main className="app-shell payment-page">
+    <main className="app-shell admin-requests-page payment-page">
       {/* Header Institucional */}
       <header className="topbar">
         <Link className="brand" to="/">
@@ -319,38 +319,43 @@ export function PagosPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="payment-hero">
-        <p className="eyebrow">Gestión Financiera y Contable</p>
-        <h2>Registro de Pagos Mensuales y Depósitos</h2>
-        <p>
-          Administra de manera transparente las mensualidades de alojamiento, los depósitos en garantía y los comprobantes bancarios de los residentes de la Casa Estudiantil San Martín.
-        </p>
+      <section className="admin-requests-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> GESTIÓN FINANCIERA</p>
+          <h2>Registro de Pagos Mensuales y Depósitos</h2>
+          <p>Administra las mensualidades de alojamiento, los depósitos en garantía y los comprobantes bancarios de los residentes.</p>
+        </div>
+        <div className="admin-requests-total">
+          <span>Pagos registrados</span>
+          <strong>{loading ? '—' : pagos.length}</strong>
+          <button className="admin-requests-refresh" disabled={loading} onClick={() => void loadPagos()} type="button">
+            {loading ? 'Actualizando…' : '↻ Actualizar listado'}
+          </button>
+        </div>
       </section>
 
       {/* Indicadores / KPIs */}
-      <section className="payment-kpis-grid" aria-label="Indicadores de pagos">
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Total Recaudado (Aprobado)</span>
-          <strong className="kpi-value text-emerald-700">{formatCOP(stats.totalRecaudado)}</strong>
-          <span className="kpi-subtext">Cánones y depósitos verificados</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Depósitos en Custodia</span>
-          <strong className="kpi-value text-blue-700">{formatCOP(stats.totalDepositos)}</strong>
-          <span className="kpi-subtext">Fondos de garantía vigentes</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Mensualidades Registradas</span>
-          <strong className="kpi-value text-slate-800">{stats.mensualidadesCount}</strong>
-          <span className="kpi-subtext">Registros en el sistema</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Pendientes de Verificación</span>
-          <strong className={`kpi-value ${stats.pendientesCount > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
-            {stats.pendientesCount}
-          </strong>
-          <span className="kpi-subtext">Requieren revisión contable</span>
-        </div>
+      <section className="admin-request-metrics" aria-label="Indicadores de pagos">
+        <article className="metric-approved">
+          <span>Total Recaudado (Aprobado)</span>
+          <strong>{formatCOP(stats.totalRecaudado)}</strong>
+          <small>Cánones y depósitos verificados</small>
+        </article>
+        <article>
+          <span>Depósitos en Custodia</span>
+          <strong>{formatCOP(stats.totalDepositos)}</strong>
+          <small>Fondos de garantía vigentes</small>
+        </article>
+        <article>
+          <span>Mensualidades Registradas</span>
+          <strong>{stats.mensualidadesCount}</strong>
+          <small>Registros en el sistema</small>
+        </article>
+        <article className="metric-pending">
+          <span>Pendientes de Verificación</span>
+          <strong>{stats.pendientesCount}</strong>
+          <small>Requieren revisión contable</small>
+        </article>
       </section>
 
       {/* Notificaciones globales */}

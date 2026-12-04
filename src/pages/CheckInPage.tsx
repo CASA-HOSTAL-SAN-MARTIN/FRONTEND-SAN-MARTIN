@@ -1,10 +1,22 @@
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useContext, useMemo, useState } from 'react';
 import axios from 'axios';
-import { createCheckIn, getCheckIn, uploadEvidenciasCheckIn } from '../api/client';
+import {
+  createCheckIn,
+  getAsignacionActivaEstudiante,
+  getCheckIn,
+  uploadEvidenciasCheckIn,
+} from '../api/client';
+import { AuthContext } from '../auth/context';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
 import { Spinner } from '../components/ui/Spinner';
-import type { CheckIn, EstadoItemInventario, ItemInventario, UserRole } from '../types';
+import type {
+  AsignacionActivaEstudiante,
+  CheckIn,
+  EstadoItemInventario,
+  ItemInventario,
+  UserRole,
+} from '../types';
 
 const ESTADO_ITEM_LABELS: Record<EstadoItemInventario, string> = {
   bueno: 'Bueno',
@@ -19,6 +31,7 @@ const EVIDENCIA_MINIMA = 1;
 
 const authorizedRoles: UserRole[] = [
   'ADMIN_SISTEMA',
+  'ADMIN_FUNDACION',
   'COORDINACION_BIENESTAR',
   'MONITORA',
 ];
@@ -44,6 +57,17 @@ type PendingEvidenceUpload = {
   checkInNumber: string | number;
   files: File[];
 };
+
+function estudianteLabel(checkIn: {
+  estudianteNombre?: string | null;
+  estudianteDocumento?: string | null;
+  estudianteId?: string | null;
+}) {
+  const nombre = checkIn.estudianteNombre?.trim();
+  const documento = checkIn.estudianteDocumento?.trim();
+  if (nombre) return documento ? `${nombre} · Doc. ${documento}` : nombre;
+  return checkIn.estudianteId || '—';
+}
 
 function makeId() {
   return `id-${Math.random().toString(36).slice(2, 10)}`;
@@ -82,7 +106,7 @@ function resumenTexto(checkIn: CheckIn): string {
     'RESUMEN DE CHECK-IN E INVENTARIO INICIAL',
     '================================================',
     `Radicado: #${checkIn.numero ?? checkIn.id}`,
-    `Estudiante: ${checkIn.estudianteId}`,
+    `Estudiante: ${estudianteLabel(checkIn)}`,
     `Habitación: ${checkIn.habitacion}`,
     `Cama: ${checkIn.camaId || 'No asignada'}`,
     `Fecha de ingreso: ${formatDate(checkIn.fechaIngreso)}`,
@@ -139,6 +163,9 @@ export function CheckInPage() {
   const [items, setItems] = useState<ItemInventario[]>([newItem()]);
   const [evidencias, setEvidencias] = useState<EvidenciaLocal[]>([]);
   const [fileInputKey, setFileInputKey] = useState(0);
+  const [asignacionActiva, setAsignacionActiva] = useState<AsignacionActivaEstudiante | null>(null);
+  const [buscandoAsignacion, setBuscandoAsignacion] = useState(false);
+  const [asignacionError, setAsignacionError] = useState('');
 
   // Resultado del registro
   const [createdCheckIn, setCreatedCheckIn] = useState<CheckIn | null>(null);
@@ -149,8 +176,12 @@ export function CheckInPage() {
   const [consultado, setConsultado] = useState(false);
   const [loadingConsulta, setLoadingConsulta] = useState(false);
 
-  const currentRole = (typeof window !== 'undefined' ? localStorage.getItem('userRole') : null) as UserRole | null;
-  const canRegister = currentRole !== null && authorizedRoles.includes(currentRole);
+  const auth = useContext(AuthContext);
+  const sessionRoles = auth?.user?.roles ?? [];
+  const legacyRole = (typeof window !== 'undefined' ? localStorage.getItem('userRole') : null) as UserRole | null;
+  const effectiveRoles: UserRole[] = sessionRoles.length > 0 ? sessionRoles : legacyRole ? [legacyRole] : [];
+  const currentRole = effectiveRoles[0] ?? null;
+  const canRegister = effectiveRoles.some((role) => authorizedRoles.includes(role));
 
   const evidenciaMinimaAlcanzada = evidencias.length >= EVIDENCIA_MINIMA;
 
@@ -180,6 +211,39 @@ export function CheckInPage() {
     })));
   }
 
+  async function buscarAsignacion() {
+    const identificador = estudianteId.trim();
+    if (!identificador) {
+      setAsignacionError('Ingresa el identificador (UUID) o documento del estudiante.');
+      return;
+    }
+
+    setBuscandoAsignacion(true);
+    setAsignacionError('');
+    setAsignacionActiva(null);
+    try {
+      const asignacion = await getAsignacionActivaEstudiante(identificador);
+      setAsignacionActiva(asignacion);
+      setEstudianteId(asignacion.estudiante.id);
+      setHabitacion(String(asignacion.cama.habitacion.numero));
+      setCamaId(asignacion.cama.id);
+    } catch (requestError) {
+      setAsignacionError(getApiError(requestError));
+    } finally {
+      setBuscandoAsignacion(false);
+    }
+  }
+
+  function handleEstudianteChange(value: string) {
+    setEstudianteId(value);
+    setAsignacionError('');
+    if (asignacionActiva) {
+      setAsignacionActiva(null);
+      setHabitacion('');
+      setCamaId('');
+    }
+  }
+
   function handleFilesChange(files: FileList | null) {
     if (!files) return;
     const nuevas: EvidenciaLocal[] = Array.from(files).map((archivo) => ({
@@ -204,6 +268,9 @@ export function CheckInPage() {
     setItems([newItem()]);
     setEvidencias([]);
     setFileInputKey((key) => key + 1);
+    setAsignacionActiva(null);
+    setAsignacionError('');
+    setBuscandoAsignacion(false);
   }
 
   async function handleRegistrar(event: FormEvent<HTMLFormElement>) {
@@ -345,25 +412,25 @@ export function CheckInPage() {
 
   return (
     <main className="app-shell checkin-page">
-      <header className="topbar">
+      <section className="admin-requests-hero checkin-hero">
         <div>
-          <p className="eyebrow">Casa Estudiantil San Martín</p>
-          <h1>Check-in e inventario inicial de habitaciones</h1>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> ALOJAMIENTO Y OPERACIÓN</p>
+          <h2>Registra el estado inicial de la habitación</h2>
+          <p>
+            <strong>Casa Estudiantil San Martín</strong> · Diligencia la lista de verificación, adjunta la evidencia
+            fotográfica y firma digital para cerrar el ingreso.
+          </p>
         </div>
-      </header>
-
-      <section className="hero">
-        <p className="eyebrow">Ingreso de residentes</p>
-        <h2>Registra el estado inicial de la habitación</h2>
-        <p>
-          Diligencia la lista de verificación, adjunta evidencia fotográfica y firma digital, y consulta el inventario
-          inicial registrado al momento del ingreso.
-        </p>
+        <aside className="admin-requests-total checkin-hero-action">
+          <span>En este módulo puedes</span>
+          <strong>Registrar un check-in</strong>
+          <small>Inventario, evidencia y firma digital.</small>
+        </aside>
       </section>
 
       {notice && (
-        <div className="report-success" role="status">
-          {notice}
+        <div className="report-success checkin-notice" role="status">
+          <span>{notice}</span>
           {pendingEvidenceUpload && (
             <button className="secondary-button" disabled={retryingEvidence} onClick={() => void retryEvidenceUpload()} type="button">
               {retryingEvidence ? 'Subiendo fotos…' : 'Reintentar carga de fotos'}
@@ -373,7 +440,7 @@ export function CheckInPage() {
       )}
       {error && <ErrorAlert message={error} />}
 
-      <nav className="tabs" aria-label="Secciones de check-in">
+      <nav className="tabs checkin-tabs" aria-label="Secciones de check-in">
         <button
           className={`tab ${activeTab === 'registro' ? 'active' : ''}`}
           type="button"
@@ -391,57 +458,109 @@ export function CheckInPage() {
       </nav>
 
       {activeTab === 'registro' && (
-        <section className="card checkin-form-card" aria-labelledby="checkin-form-title">
+        <section className="card report-form-card checkin-form-card" aria-labelledby="checkin-form-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Nuevo inventario</p>
+              <p className="eyebrow">REGISTRO DE INGRESO</p>
               <h3 id="checkin-form-title">Inventario inicial de la habitación</h3>
+              <p className="checkin-form-intro">
+                Completa los datos, revisa el inventario y adjunta la evidencia antes de guardar.
+              </p>
             </div>
-            <span className="required-note">Los campos marcados con * son obligatorios</span>
+            <span className="checkin-required-note">Los campos marcados con * son obligatorios</span>
           </div>
 
-          <form className="form-grid checkin-form" noValidate onSubmit={(event) => void handleRegistrar(event)}>
-            <label>
-              Estudiante (identificación) *
-              <input
-                autoComplete="off"
-                onChange={(event) => setEstudianteId(event.target.value)}
-                required
-                value={estudianteId}
-              />
-            </label>
-            <label>
-              Habitación *
-              <input
-                autoComplete="off"
-                onChange={(event) => setHabitacion(event.target.value)}
-                required
-                value={habitacion}
-              />
-            </label>
-            <label>
-              Cama (opcional)
-              <input
-                autoComplete="off"
-                onChange={(event) => setCamaId(event.target.value)}
-                value={camaId}
-              />
-            </label>
-            <label>
-              Fecha de ingreso *
-              <input
-                onChange={(event) => setFechaIngreso(event.target.value)}
-                required
-                type="date"
-                value={fechaIngreso}
-              />
-            </label>
+          <form className="form-grid report-form checkin-form" noValidate onSubmit={(event) => void handleRegistrar(event)}>
+            <div className="full-width checkin-section">
+              <div className="checkin-section-heading">
+                <p className="eyebrow">DATOS GENERALES</p>
+                <h4>Información del ingreso</h4>
+              </div>
+              <div className="checkin-student-lookup">
+                <label>
+                  Estudiante (identificación) *
+                  <input
+                    autoComplete="off"
+                    onChange={(event) => handleEstudianteChange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void buscarAsignacion();
+                      }
+                    }}
+                    placeholder="UUID del estudiante o número de documento"
+                    required
+                    value={estudianteId}
+                  />
+                </label>
+                <button
+                  className="secondary-button checkin-lookup-button"
+                  disabled={buscandoAsignacion || !estudianteId.trim()}
+                  onClick={() => void buscarAsignacion()}
+                  type="button"
+                >
+                  {buscandoAsignacion ? 'Buscando…' : 'Buscar asignación'}
+                </button>
+              </div>
+              <p className="checkin-lookup-hint">
+                Busca al estudiante para completar la habitación y la cama con la asignación activa de Camas.
+              </p>
 
-            <div className="full-width">
-              <div className="section-heading">
+              {asignacionError && (
+                <p className="checkin-lookup-error" role="alert">{asignacionError}</p>
+              )}
+
+              {asignacionActiva && (
+                <div className="checkin-assignment-card" role="status">
+                  <div className="checkin-assignment-main">
+                    <p className="eyebrow">ASIGNACIÓN ACTIVA</p>
+                    <strong>{asignacionActiva.estudiante.nombreCompleto}</strong>
+                    <span>
+                      Documento {asignacionActiva.estudiante.numDoc} · {asignacionActiva.estudiante.programa}
+                    </span>
+                  </div>
+                  <div className="checkin-assignment-tags">
+                    <span>Habitación {asignacionActiva.cama.habitacion.numero}</span>
+                    <span>Cama {asignacionActiva.cama.numero}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="form-grid checkin-inline-grid">
+                <label>
+                  Habitación *
+                  <input
+                    autoComplete="off"
+                    onChange={(event) => setHabitacion(event.target.value)}
+                    required
+                    value={habitacion}
+                  />
+                </label>
+                <label>
+                  Cama (opcional)
+                  <input
+                    autoComplete="off"
+                    onChange={(event) => setCamaId(event.target.value)}
+                    value={camaId}
+                  />
+                </label>
+                <label>
+                  Fecha de ingreso *
+                  <input
+                    onChange={(event) => setFechaIngreso(event.target.value)}
+                    required
+                    type="date"
+                    value={fechaIngreso}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="full-width checkin-section">
+              <div className="section-heading checkout-inventory-heading">
                 <div>
-                  <p className="eyebrow">Lista de verificación</p>
-                  <h3>Elementos de la habitación</h3>
+                  <p className="eyebrow">INVENTARIO INICIAL</p>
+                  <h4>Elementos de la habitación</h4>
                 </div>
                 <div className="checkin-summary-actions">
                   <button className="secondary-button" type="button" onClick={cargarListaEstandar}>
@@ -453,62 +572,84 @@ export function CheckInPage() {
                 </div>
               </div>
 
-              <div className="checkin-items-editor">
-                {items.map((item, index) => (
-                  <div className="checkin-item-row" key={item.id}>
-                    <label>
-                      Ambiente
-                      <input
-                        aria-label={`Ambiente del ítem ${index + 1}`}
-                        onChange={(event) => updateItem(item.id, 'ambiente', event.target.value)}
-                        value={item.ambiente}
-                      />
-                    </label>
-                    <label>
-                      Elemento
-                      <input
-                        aria-label={`Elemento del ítem ${index + 1}`}
-                        onChange={(event) => updateItem(item.id, 'elemento', event.target.value)}
-                        value={item.elemento}
-                      />
-                    </label>
-                    <label>
-                      Estado
-                      <select
-                        aria-label={`Estado del ítem ${index + 1}`}
-                        onChange={(event) => updateItem(item.id, 'estado', event.target.value)}
-                        value={item.estado}
-                      >
-                        {ESTADO_OPTIONS.map((option) => (
-                          <option key={option} value={option}>{ESTADO_ITEM_LABELS[option]}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Observación
-                      <input
-                        aria-label={`Observación del ítem ${index + 1}`}
-                        onChange={(event) => updateItem(item.id, 'observacion', event.target.value)}
-                        value={item.observacion ?? ''}
-                      />
-                    </label>
-                    <button
-                      className="action-btn-reject checkin-item-remove"
-                      disabled={items.length <= 1}
-                      onClick={() => removeItem(item.id)}
-                      type="button"
-                      aria-label={`Eliminar ítem ${index + 1}`}
-                    >
-                      Quitar
-                    </button>
-                  </div>
-                ))}
+              <div className="table-wrap checkin-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Ambiente</th>
+                      <th>Elemento</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, index) => (
+                      <tr key={item.id}>
+                        <td className="checkin-index">{index + 1}</td>
+                        <td>
+                          <input
+                            aria-label={`Ambiente del ítem ${index + 1}`}
+                            onChange={(event) => updateItem(item.id, 'ambiente', event.target.value)}
+                            value={item.ambiente}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`Elemento del ítem ${index + 1}`}
+                            onChange={(event) => updateItem(item.id, 'elemento', event.target.value)}
+                            value={item.elemento}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`Estado del ítem ${index + 1}`}
+                            onChange={(event) => updateItem(item.id, 'estado', event.target.value)}
+                            value={item.estado}
+                          >
+                            {ESTADO_OPTIONS.map((option) => (
+                              <option key={option} value={option}>{ESTADO_ITEM_LABELS[option]}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`Observación del ítem ${index + 1}`}
+                            onChange={(event) => updateItem(item.id, 'observacion', event.target.value)}
+                            value={item.observacion ?? ''}
+                          />
+                        </td>
+                        <td>
+                          <button
+                            className="secondary-button"
+                            disabled={items.length <= 1}
+                            onClick={() => removeItem(item.id)}
+                            type="button"
+                            aria-label={`Eliminar ítem ${index + 1}`}
+                          >
+                            Quitar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <p className="muted">Elementos en la lista: {totalItems}</p>
+              <p className="muted checkin-items-count">Elementos en la lista: {totalItems}</p>
             </div>
 
-            <div className="full-width">
-              <p className="eyebrow">Evidencia fotográfica</p>
+            <div className="full-width checkin-section">
+              <div className="section-heading checkout-inventory-heading">
+                <div>
+                  <p className="eyebrow">EVIDENCIA FOTOGRÁFICA</p>
+                  <h4>Fotos del estado inicial</h4>
+                </div>
+                <span className={`checkin-evidence-status ${evidenciaMinimaAlcanzada ? 'ok' : 'pending'}`}>
+                  {evidencias.length} de {EVIDENCIA_MINIMA} mínima
+                </span>
+              </div>
+
               <label className="checkin-fullwidth">
                 Fotos por ítem o ambiente
                 <input
@@ -518,6 +659,7 @@ export function CheckInPage() {
                   onChange={(event) => handleFilesChange(event.target.files)}
                   type="file"
                 />
+                <span className="muted">Puedes seleccionar varias imágenes a la vez.</span>
               </label>
 
               {evidencias.length > 0 && (
@@ -540,7 +682,7 @@ export function CheckInPage() {
                         />
                       </label>
                       <button
-                        className="action-btn-reject"
+                        className="secondary-button"
                         onClick={() => removeEvidencia(evidencia.id)}
                         type="button"
                         aria-label={`Quitar evidencia ${index + 1}`}
@@ -559,47 +701,61 @@ export function CheckInPage() {
               )}
             </div>
 
-            <label className="full-width">
-              Observaciones generales
-              <textarea
-                onChange={(event) => setObservacionesGenerales(event.target.value)}
-                rows={3}
-                value={observacionesGenerales}
-              />
-            </label>
+            <div className="full-width checkin-section">
+              <div className="checkin-section-heading">
+                <p className="eyebrow">OBSERVACIONES Y FIRMA</p>
+                <h4>Cierre del registro</h4>
+              </div>
+              <div className="form-grid checkin-close-grid">
+                <label className="full-width">
+                  Observaciones generales
+                  <textarea
+                    onChange={(event) => setObservacionesGenerales(event.target.value)}
+                    rows={3}
+                    value={observacionesGenerales}
+                  />
+                </label>
 
-            <div className="full-width checkin-signature-box">
-              <label>
-                Firma digital (nombre completo) *
-                <input
-                  autoComplete="off"
-                  onChange={(event) => setFirma(event.target.value)}
-                  required
-                  value={firma}
-                />
-              </label>
-              <span className="checkin-signature-preview" aria-label="Vista previa de la firma">
-                {firma || '—'}
-              </span>
+                <div className="full-width checkin-signature-box">
+                  <label>
+                    Firma digital (nombre completo) *
+                    <input
+                      autoComplete="off"
+                      onChange={(event) => setFirma(event.target.value)}
+                      required
+                      value={firma}
+                    />
+                  </label>
+                  <span className="checkin-signature-preview" aria-label="Vista previa de la firma">
+                    {firma || '—'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <button className="primary-button full-width" disabled={submitting || Boolean(pendingEvidenceUpload)} type="submit">
-              {submitting ? 'Registrando check-in...' : pendingEvidenceUpload ? 'Completa la carga de evidencia' : 'Registrar check-in'}
-            </button>
+            <div className="full-width checkin-form-actions">
+              <p>Al registrar, se guardará el inventario inicial y la evidencia del ingreso.</p>
+              <button className="primary-button" disabled={submitting || Boolean(pendingEvidenceUpload)} type="submit">
+                {submitting ? 'Registrando check-in...' : pendingEvidenceUpload ? 'Completa la carga de evidencia' : 'Registrar check-in'}
+              </button>
+            </div>
           </form>
         </section>
       )}
 
       {activeTab === 'consulta' && (
-        <section className="card" aria-labelledby="checkin-consulta-title">
+        <section className="card report-form-card checkin-consulta-card" aria-labelledby="checkin-consulta-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Consulta</p>
+              <p className="eyebrow">CONSULTA DE REGISTROS</p>
               <h3 id="checkin-consulta-title">Consultar un check-in registrado</h3>
+              <p className="checkin-form-intro">
+                Ingresa el ID o radicado para revisar el inventario y la evidencia del ingreso.
+              </p>
             </div>
           </div>
 
-          <form className="form-grid checkin-form" noValidate onSubmit={(event) => void handleConsultar(event)}>
+          <form className="form-grid report-form checkin-form checkin-search-form" noValidate onSubmit={(event) => void handleConsultar(event)}>
             <label className="full-width">
               ID o radicado del check-in *
               <input
@@ -609,9 +765,11 @@ export function CheckInPage() {
                 value={searchId}
               />
             </label>
-            <button className="primary-button full-width" disabled={loadingConsulta} type="submit">
-              {loadingConsulta ? 'Consultando...' : 'Consultar'}
-            </button>
+            <div className="full-width checkin-search-actions">
+              <button className="primary-button" disabled={loadingConsulta} type="submit">
+                {loadingConsulta ? 'Consultando...' : 'Consultar'}
+              </button>
+            </div>
           </form>
 
           {loadingConsulta && <Spinner label="Consultando check-in..." />}
@@ -624,10 +782,10 @@ export function CheckInPage() {
           )}
 
           {!loadingConsulta && consulta && (
-            <div className="report-list-section">
+            <div className="report-list-section checkin-result">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">Resultado</p>
+                  <p className="eyebrow">RESULTADO</p>
                   <h3>Check-in #{consulta.numero ?? consulta.id}</h3>
                 </div>
               </div>
@@ -635,7 +793,7 @@ export function CheckInPage() {
               <div className="checkin-detail-grid">
                 <div>
                   <span className="checkin-detail-label">Estudiante</span>
-                  <strong>{consulta.estudianteId}</strong>
+                  <strong>{estudianteLabel(consulta)}</strong>
                 </div>
                 <div>
                   <span className="checkin-detail-label">Habitación</span>
@@ -659,7 +817,7 @@ export function CheckInPage() {
                 </div>
               </div>
 
-              <div className="table-wrap" style={{ marginTop: '18px' }}>
+              <div className="table-wrap checkin-table-wrap" style={{ marginTop: '18px' }}>
                 <table>
                   <thead>
                     <tr>
@@ -687,6 +845,20 @@ export function CheckInPage() {
                   </tbody>
                 </table>
               </div>
+
+              {(consulta.evidencias?.length ?? 0) > 0 && (
+                <div className="checkin-result-evidence">
+                  <p className="eyebrow">EVIDENCIAS DEL INGRESO</p>
+                  <ul>
+                    {(consulta.evidencias ?? []).map((evidencia, index) => (
+                      <li key={`${evidencia.nombre}-${index}`}>
+                        <strong>{evidencia.nombre}</strong>
+                        <span>{evidencia.ambiente || 'General'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -696,11 +868,12 @@ export function CheckInPage() {
         <section className="checkin-summary-block report-list-section" aria-labelledby="checkin-summary-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Documento</p>
+              <p className="eyebrow">DOCUMENTO DE SOPORTE</p>
               <h3 id="checkin-summary-title">Resumen descargable del check-in</h3>
+              <p className="checkin-form-intro">
+                Descarga el inventario inicial, las observaciones y las evidencias registradas.
+              </p>
             </div>
-          </div>
-          <div className="checkin-summary-actions">
             <button
               className="primary-button"
               onClick={() => descargarResumen(resumenDisponible)}
@@ -708,6 +881,32 @@ export function CheckInPage() {
             >
               Descargar resumen
             </button>
+          </div>
+          <div className="checkin-detail-grid">
+            <div>
+              <span className="checkin-detail-label">Radicado</span>
+              <strong>#{resumenDisponible.numero ?? resumenDisponible.id}</strong>
+            </div>
+            <div>
+              <span className="checkin-detail-label">Estudiante</span>
+              <span>{estudianteLabel(resumenDisponible)}</span>
+            </div>
+            <div>
+              <span className="checkin-detail-label">Habitación</span>
+              <span>{resumenDisponible.habitacion}</span>
+            </div>
+            <div>
+              <span className="checkin-detail-label">Fecha de ingreso</span>
+              <span>{formatDate(resumenDisponible.fechaIngreso)}</span>
+            </div>
+            <div>
+              <span className="checkin-detail-label">Elementos registrados</span>
+              <span>{resumenDisponible.items.length}</span>
+            </div>
+            <div>
+              <span className="checkin-detail-label">Evidencias</span>
+              <span>{resumenDisponible.evidencias?.length ?? 0}</span>
+            </div>
           </div>
         </section>
       )}

@@ -373,7 +373,7 @@ export function BecasPage() {
   }
 
   return (
-    <main className="app-shell payment-page">
+    <main className="app-shell admin-requests-page payment-page">
       {/* Header Institucional */}
       <header className="topbar">
         <Link className="brand" to="/">
@@ -392,39 +392,43 @@ export function BecasPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="payment-hero">
-        <p className="eyebrow">Bienestar Estudiantil · Tesorería</p>
-        <h2>Registro y Conciliación de Becas de Alojamiento</h2>
-        <p>
-          Registra las becas otorgadas a estudiantes, consulta su estado y concilia el giro efectuado por
-          la entidad otorgante, evitando marcar mora mientras la beca no haya sido girada.
-        </p>
+      <section className="admin-requests-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> BIENESTAR ESTUDIANTIL</p>
+          <h2>Registro y Conciliación de Becas de Alojamiento</h2>
+          <p>Registra las becas otorgadas, consulta su estado y concilia el giro efectuado por la entidad otorgante.</p>
+        </div>
+        <div className="admin-requests-total">
+          <span>Becas registradas</span>
+          <strong>{loading ? '—' : becas.length}</strong>
+          <button className="admin-requests-refresh" disabled={loading} onClick={() => void loadBecas()} type="button">
+            {loading ? 'Actualizando…' : '↻ Actualizar listado'}
+          </button>
+        </div>
       </section>
 
       {/* Indicadores / KPIs */}
-      <section className="payment-kpis-grid" aria-label="Indicadores de becas">
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Becas Registradas</span>
-          <strong className="kpi-value text-slate-800">{stats.totalBecas}</strong>
-          <span className="kpi-subtext">Estudiantes becados identificados</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Pendientes de Giro</span>
-          <strong className={`kpi-value ${stats.pendientes > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
-            {stats.pendientes}
-          </strong>
-          <span className="kpi-subtext">Sin giro: no generan mora</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Giradas por Conciliar</span>
-          <strong className="kpi-value text-blue-700">{stats.giradas}</strong>
-          <span className="kpi-subtext">Giro recibido, pendiente de conciliar</span>
-        </div>
-        <div className="payment-kpi-card">
-          <span className="kpi-label">Becas Conciliadas</span>
-          <strong className="kpi-value text-emerald-700">{formatCOP(stats.montoConciliado)}</strong>
-          <span className="kpi-subtext">{stats.conciliadas} conciliadas con extracto</span>
-        </div>
+      <section className="admin-request-metrics" aria-label="Indicadores de becas">
+        <article>
+          <span>Becas Registradas</span>
+          <strong>{stats.totalBecas}</strong>
+          <small>Estudiantes becados identificados</small>
+        </article>
+        <article className="metric-pending">
+          <span>Pendientes de Giro</span>
+          <strong>{stats.pendientes}</strong>
+          <small>Sin giro: no generan mora</small>
+        </article>
+        <article className="metric-review">
+          <span>Giradas por Conciliar</span>
+          <strong>{stats.giradas}</strong>
+          <small>Giro recibido, pendiente de conciliar</small>
+        </article>
+        <article className="metric-approved">
+          <span>Becas Conciliadas</span>
+          <strong>{formatCOP(stats.montoConciliado)}</strong>
+          <small>{stats.conciliadas} conciliadas con extracto</small>
+        </article>
       </section>
 
       {/* Notificaciones globales */}

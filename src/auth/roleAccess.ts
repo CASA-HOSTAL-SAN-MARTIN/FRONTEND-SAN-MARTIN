@@ -12,10 +12,12 @@ export const roleAccess = {
   maintenance: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA', 'TECNICO_MANTENIMIENTO'] satisfies UserRole[],
   solicitudes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
   becas: ['ADMIN_SISTEMA', 'ADMIN_FUNDACION', 'CONTABILIDAD', 'COORDINACION_BIENESTAR'] satisfies UserRole[],
+  cartera: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'CONTABILIDAD'] satisfies UserRole[],
   damageReports: ['ASPIRANTE_RESIDENTE', 'MONITORA'] satisfies UserRole[],
   checkOut: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'ADMIN_FUNDACION', 'MONITORA'] satisfies UserRole[],
   checkin: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'] satisfies UserRole[],
   incidentes: ['ADMIN_SISTEMA', 'COORDINACION_BIENESTAR', 'MONITORA'] satisfies UserRole[],
+  users: ['ADMIN_SISTEMA'] satisfies UserRole[],
 } as const;
 
 export function defaultPathForRole(roles: UserRole[]) {

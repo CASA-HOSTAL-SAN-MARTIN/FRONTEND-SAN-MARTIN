@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAspirante,
+  deleteAspirante,
   getAspirantes,
   retireAspirante,
   updateAspirante,
@@ -12,6 +13,7 @@ import type { Aspirante } from '../../src/types';
 
 vi.mock('../../src/api/client', () => ({
   createAspirante: vi.fn(),
+  deleteAspirante: vi.fn(),
   getAspirantes: vi.fn(),
   retireAspirante: vi.fn(),
   updateAspirante: vi.fn(),
@@ -31,6 +33,7 @@ const mockAspiranteMenor: Aspirante = {
   promedio: 4.5,
   edad: 17,
   esMenorDeEdad: true,
+  activo: true,
 };
 
 
@@ -58,6 +61,7 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
     vi.clearAllMocks();
     localStorage.clear();
     vi.mocked(createAspirante).mockResolvedValue(mockAspiranteMenor);
+    vi.mocked(deleteAspirante).mockResolvedValue(undefined);
     vi.mocked(getAspirantes).mockResolvedValue([mockAspiranteMenor]);
     vi.mocked(retireAspirante).mockResolvedValue(undefined);
     vi.mocked(updateAspirante).mockResolvedValue({
@@ -250,6 +254,33 @@ describe('Issue 2 - Registro y Edición de Datos del Aspirante', () => {
       );
     });
     expect(await screen.findByRole('status')).toHaveTextContent(/dada de baja/);
+    expect(screen.getByText(mockAspiranteMenor.nombreCompleto)).toBeInTheDocument();
+    expect(screen.getByText('Inactiva')).toBeInTheDocument();
+  });
+
+  it('lets an administrator permanently delete a retired applicant after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    localStorage.setItem('userRole', 'ADMIN_SISTEMA');
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Directorio de aspirantes/i }));
+    await screen.findByText(mockAspiranteMenor.nombreCompleto);
+    fireEvent.click(screen.getByRole('button', {
+      name: `Dar de baja a ${mockAspiranteMenor.nombreCompleto}`,
+    }));
+    fireEvent.change(screen.getByLabelText('Motivo de la baja *'), {
+      target: { value: 'La persona desistió del proceso.' },
+    });
+    fireEvent.submit(screen.getByRole('button', { name: 'Confirmar baja' }).closest('form')!);
+    await screen.findByText('Inactiva');
+
+    fireEvent.click(screen.getByRole('button', {
+      name: `Eliminar permanentemente ficha de ${mockAspiranteMenor.nombreCompleto}`,
+    }));
+
+    await waitFor(() => {
+      expect(deleteAspirante).toHaveBeenCalledWith(mockAspiranteMenor.id);
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/eliminó permanentemente/);
     expect(screen.queryByText(mockAspiranteMenor.nombreCompleto)).not.toBeInTheDocument();
   });
 });

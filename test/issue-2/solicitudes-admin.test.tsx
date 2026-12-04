@@ -1,13 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSolicitudes, retireSolicitud } from '../../src/api/client';
+import { deleteSolicitud, getSolicitudes, retireSolicitud } from '../../src/api/client';
 import { GestionSolicitudesPage } from '../../src/pages/GestionSolicitudesPage';
 import type { Solicitud } from '../../src/types';
 
 vi.mock('../../src/api/client', () => ({
   getSolicitudes: vi.fn(),
   retireSolicitud: vi.fn(),
+  deleteSolicitud: vi.fn(),
   updateSolicitudEstado: vi.fn(),
+}));
+
+vi.mock('../../src/auth/useAuth', () => ({
+  useAuth: () => ({ user: { roles: ['ADMIN_SISTEMA'] } }),
 }));
 
 const pendingRequest: Solicitud = {
@@ -36,10 +41,20 @@ const approvedRequest: Solicitud = {
   estado: 'aprobada',
 };
 
+const archivedRequest: Solicitud = {
+  ...approvedRequest,
+  id: 'c7f3e8fa-3ec1-4ed6-8dd1-23456789abcd',
+  radicado: 'SM-2026-ARCHIVADA',
+  nombres: 'Lucía',
+  apellidos: 'Archivada',
+  estado: 'rechazada',
+};
+
 describe('GestionSolicitudesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSolicitudes).mockResolvedValue([pendingRequest, approvedRequest]);
+    vi.mocked(deleteSolicitud).mockResolvedValue(undefined);
     vi.mocked(retireSolicitud).mockResolvedValue({
       ...approvedRequest,
       estado: 'cancelada',
@@ -104,5 +119,38 @@ describe('GestionSolicitudesPage', () => {
     });
     expect(await screen.findByRole('status')).toHaveTextContent(/dada de baja/);
     expect(screen.queryByRole('heading', { name: 'Carlos Aprobado' })).not.toBeInTheDocument();
+  });
+
+  it('lets an administrator permanently delete an approved request after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<GestionSolicitudesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprobadas/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver información de Carlos Aprobado' }));
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Eliminar permanentemente solicitud de Carlos Aprobado',
+    }));
+
+    await waitFor(() => {
+      expect(deleteSolicitud).toHaveBeenCalledWith(approvedRequest.id);
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/eliminaron permanentemente/);
+    expect(screen.queryByRole('heading', { name: 'Carlos Aprobado' })).not.toBeInTheDocument();
+  });
+
+  it('lets an administrator permanently delete an archived request after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(getSolicitudes).mockResolvedValue([pendingRequest, archivedRequest]);
+    render(<GestionSolicitudesPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Archivadas/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver información de Lucía Archivada' }));
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Eliminar permanentemente solicitud de Lucía Archivada',
+    }));
+
+    await waitFor(() => {
+      expect(deleteSolicitud).toHaveBeenCalledWith(archivedRequest.id);
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/eliminaron permanentemente/);
+    expect(screen.queryByRole('heading', { name: 'Lucía Archivada' })).not.toBeInTheDocument();
   });
 });

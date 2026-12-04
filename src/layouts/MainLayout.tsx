@@ -23,15 +23,18 @@ const adminLinks = [
   { to: '/panel', label: 'Inicio' },
   { to: '/solicitudes', label: 'Solicitudes', roles: roleAccess.solicitudes },
   { to: '/pagos', label: 'Pagos', roles: roleAccess.admin },
+  { to: '/estado-cuenta', label: 'Estado de Cuenta', roles: roleAccess.cartera },
   ...moduleLinks.filter(({ to }) => to !== '/solicitar-cupo'),
+  { to: '/usuarios', label: 'Usuarios', roles: roleAccess.users },
 ];
 
 const adminNavGroups: { label: string; paths: string[] }[] = [
   { label: 'General', paths: ['/panel'] },
   { label: 'Admisiones', paths: ['/solicitudes', '/aspirantes', '/lista-espera'] },
   { label: 'Alojamiento y operación', paths: ['/camas', '/check-in', '/mantenimiento', '/check-out', '/contratos'] },
-  { label: 'Finanzas e informes', paths: ['/pagos', '/informes', '/becas'] },
+  { label: 'Finanzas e informes', paths: ['/pagos', '/estado-cuenta', '/informes', '/becas'] },
   { label: 'Convivencia', paths: ['/convivencia'] },
+  { label: 'Administración', paths: ['/usuarios'] },
 ];
 
 export function MainLayout({ children }: { children: ReactNode }) {

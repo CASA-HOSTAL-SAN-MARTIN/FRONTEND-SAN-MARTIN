@@ -46,7 +46,13 @@ function formatMoney(value?: number | null, currency = 'COP') {
 function checkInLabel(checkIn: CheckInResumen) {
   const habitacionValue = checkIn.habitacionId ?? checkIn.habitacion;
   const habitacion = habitacionValue ? `Hab. ${habitacionValue}` : 'Habitación';
-  const estudiante = checkIn.estudianteId ? `Est. ${checkIn.estudianteId}` : 'Estudiante';
+  const nombre = checkIn.estudianteNombre?.trim();
+  const documento = checkIn.estudianteDocumento?.trim();
+  const estudiante = nombre
+    ? `${nombre}${documento ? ` · Doc. ${documento}` : ''}`
+    : checkIn.estudianteId
+      ? `Est. ${checkIn.estudianteId}`
+      : 'Estudiante';
   return `${habitacion} · ${estudiante} · ${formatDate(checkIn.fechaIngreso)}`;
 }
 
@@ -321,7 +327,15 @@ export function CheckOutPage() {
               <dl className="checkout-selected-details">
                 <div><dt>Identificador</dt><dd>{selectedCheckIn.id}</dd></div>
                 <div><dt>Habitación</dt><dd>{selectedCheckIn.habitacionId ?? selectedCheckIn.habitacion ?? '—'}</dd></div>
-                <div><dt>Estudiante</dt><dd>{selectedCheckIn.estudianteId ?? '—'}</dd></div>
+                <div>
+                  <dt>Estudiante</dt>
+                  <dd>
+                    {selectedCheckIn.estudianteNombre?.trim() || selectedCheckIn.estudianteId || '—'}
+                    {selectedCheckIn.estudianteDocumento?.trim()
+                      ? ` · Doc. ${selectedCheckIn.estudianteDocumento.trim()}`
+                      : ''}
+                  </dd>
+                </div>
                 <div><dt>Fecha de ingreso</dt><dd>{formatDate(selectedCheckIn.fechaIngreso)}</dd></div>
               </dl>
             </div>

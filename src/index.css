@@ -437,20 +437,52 @@ input:focus, select:focus { border-color: #1260cf; box-shadow: 0 0 0 3px #1260cf
 .payment-kpi-card .kpi-value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
 .payment-kpi-card .kpi-subtext { font-size: 0.78rem; color: #94a3b8; }
 .payment-tabs { margin-bottom: 26px; }
-.payment-card { margin: 0 auto 40px; }
-.payment-fieldset { border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 22px; background: #fbfcfe; }
+/* La regla base `.card` usa una rejilla de dos columnas (formulario + ilustración).
+   El formulario de pagos necesita todo el ancho, así que se neutraliza aquí. */
+.payment-card {
+  display: block;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(1260px, calc(100% - 48px));
+  max-width: 1260px;
+  box-sizing: border-box;
+  margin: 0 auto 40px;
+}
+.payment-card.narrow {
+  width: min(900px, calc(100% - 48px));
+  max-width: 900px;
+}
+.payment-form {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+}
+.payment-fieldset { min-width: 0; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 22px; background: #fbfcfe; }
 .payment-fieldset legend { padding: 0 10px; color: #1e3a8a; font-size: 0.95rem; font-weight: 800; }
-.tipo-pago-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 6px; }
-.tipo-pago-option { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; cursor: pointer; transition: all 0.15s ease; }
-.tipo-pago-option input[type="radio"] { width: 18px; height: 18px; accent-color: #1d4ed8; cursor: pointer; }
+.payment-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.payment-form .form-grid > label { min-width: 0; }
+.payment-form input:not([type="file"]),
+.payment-form select,
+.payment-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.payment-form select { width: 100%; min-width: 0; }
+.payment-form input[type="date"] { min-width: 0; }
+.payment-form textarea { resize: vertical; }
+.tipo-pago-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+.tipo-pago-option { display: flex; min-width: 0; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 2px solid #cbd5e1; border-radius: 12px; background: white; cursor: pointer; transition: all 0.15s ease; }
+.tipo-pago-option input[type="radio"] { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; accent-color: #1d4ed8; cursor: pointer; }
 .tipo-pago-option.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
-.tipo-pago-option div { display: flex; flex-direction: column; }
+.tipo-pago-option div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .tipo-pago-option strong { font-size: 0.95rem; color: #1e293b; }
 .tipo-pago-option span { font-size: 0.78rem; font-weight: 400; color: #64748b; }
 .payment-formatted-hint { display: block; margin-top: 4px; font-size: 0.8rem; font-weight: 400; color: #059669; }
 .payment-formatted-hint strong { font-size: 0.88rem; color: #047857; }
 .payment-upload-zone { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.file-input-label { display: inline-flex; align-items: center; justify-content: center; padding: 14px 20px; border: 2px dashed #93c5fd; border-radius: 12px; background: #f0f7ff; color: #1d4ed8; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-align: center; transition: background 0.15s ease, border-color 0.15s ease; }
+.file-input-label { display: inline-flex; width: 100%; box-sizing: border-box; align-items: center; justify-content: center; padding: 14px 20px; border: 2px dashed #93c5fd; border-radius: 12px; background: #f0f7ff; color: #1d4ed8; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-align: center; transition: background 0.15s ease, border-color 0.15s ease; }
 .file-input-label:hover { background: #e0f0fe; border-color: #2563eb; }
 .file-input-hidden { display: none; }
 .file-preview-card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; }
@@ -525,6 +557,9 @@ textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 
 .payment-alert { margin-bottom: 20px; }
 @media (max-width: 768px) {
   .tipo-pago-selector { grid-template-columns: 1fr; }
+  .payment-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .payment-form-actions { flex-direction: column-reverse; }
+  .payment-form-actions button { width: 100%; }
   .payment-detail-grid { grid-template-columns: 1fr; }
   .payment-filters-bar { flex-direction: column; align-items: stretch; }
   .payment-filter-group { flex-direction: column; }
@@ -1602,38 +1637,119 @@ html { scroll-behavior: smooth; }
 .report-list-section h3 { margin: 5px 0 0; color: #172554; }
 
 /* Check-in e inventario inicial de habitaciones (Issue 13) */
-.checkin-page { max-width: 1180px; }
-.checkin-form-card { margin-bottom: 32px; }
-.checkin-form-card .primary-button { margin-top: 0; }
-.checkin-items-editor { display: grid; gap: 14px; }
-.checkin-item-row { display: grid; grid-template-columns: 1fr 1.2fr .9fr 1.2fr auto; gap: 12px; align-items: end; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; }
-.checkin-item-remove { height: 42px; }
+.checkin-page { width: 100%; max-width: 1440px; box-sizing: border-box; margin: 0 auto; padding: 28px clamp(18px, 3vw, 42px) 48px; }
+.checkin-page .eyebrow { color: #158055; }
+.checkin-hero { margin: 0 0 18px; border-color: #c9d9cf; }
+.checkin-hero > div:first-child { max-width: 760px; }
+.checkin-hero p strong { color: #fff; }
+.checkin-hero-action { min-width: 220px; }
+.checkin-hero-action > strong { font-size: 1.08rem; }
+.checkin-hero-action > small { color: #d3ecdc; font-size: .68rem; line-height: 1.45; }
+.checkin-notice { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; border: 1px solid #bbf7d0; }
+.checkin-notice .secondary-button { flex: 0 0 auto; margin: 0; }
+.checkin-tabs { width: 100%; box-sizing: border-box; gap: 8px; border: 0; border-radius: 14px; margin: 0 0 18px; padding: 6px; background: #fff; box-shadow: 0 5px 16px #163a280c; overflow-x: auto; }
+.checkin-tabs .tab { flex: 1 1 0; justify-content: center; white-space: nowrap; border: 0; border-radius: 10px; padding: 12px 16px; color: #315b47; background: transparent; }
+.checkin-tabs .tab.active { border: 0; color: #fff; background: #08724f; box-shadow: 0 7px 15px #08724f3b; }
+.checkin-page .card.checkin-form-card,
+.checkin-page .card.checkin-consulta-card { display: block; width: 100%; box-sizing: border-box; margin: 0 0 20px; border-color: #d4e1d8; }
+.checkin-page .card.checkin-form-card { padding: clamp(22px, 4vw, 34px); }
+.checkin-form-card .section-heading,
+.checkin-consulta-card .section-heading { align-items: center; margin-bottom: 22px; }
+.checkin-form-card .section-heading h3,
+.checkin-consulta-card .section-heading h3 { margin: 5px 0 0; color: #1c3028; }
+.checkin-form-intro { margin: 7px 0 0; color: #748278; font-size: .82rem; }
+.checkin-required-note { flex: 0 0 auto; color: #748278; font-size: .78rem; }
+.checkin-form { gap: 18px 20px; }
+.checkin-form label { color: #315b47; }
+.checkin-form input:not([type="file"]),
+.checkin-form select,
+.checkin-form textarea { box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid #c9d9cf; border-radius: 10px; padding: 12px 13px; color: #24372d; background: #fff; font: inherit; }
+.checkin-form input:not([type="file"]),
+.checkin-form select { min-height: 46px; }
+.checkin-form textarea { min-height: 100px; resize: vertical; }
+.checkin-form input[type="file"] { box-sizing: border-box; width: 100%; border: 1px solid #c9d9cf; border-radius: 10px; padding: 8px; background: #fbfdfb; font: inherit; }
+.checkin-section { min-width: 0; border-top: 1px solid #e3ebe5; padding-top: 20px; }
+.checkin-section:first-child { border-top: 0; padding-top: 0; }
+.checkin-section-heading { margin-bottom: 15px; }
+.checkin-section-heading h4,
+.checkin-section .checkout-inventory-heading h4 { margin: 5px 0 0; color: #1c3028; font-size: 1.05rem; }
+.checkin-inline-grid { gap: 18px 20px; }
+.checkin-student-lookup { display: flex; align-items: end; gap: 12px; }
+.checkin-student-lookup label { flex: 1; min-width: 0; }
+.checkin-lookup-button { flex: 0 0 auto; min-height: 46px; margin: 0; }
+.checkin-lookup-hint { margin: 9px 0 0; color: #748278; font-size: .76rem; line-height: 1.45; }
+.checkin-lookup-error { margin: 12px 0 0; border: 1px solid #f3c9c9; border-radius: 10px; padding: 11px 13px; color: #991b1b; background: #fef2f2; font-size: .8rem; font-weight: 700; }
+.checkin-assignment-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #b7dcc4; border-radius: 12px; margin: 14px 0 0; padding: 14px 16px; background: #f1f9f4; }
+.checkin-assignment-main { display: grid; min-width: 0; gap: 3px; }
+.checkin-assignment-main .eyebrow { margin: 0; color: #158055; font-size: .62rem; }
+.checkin-assignment-main strong { color: #1c3028; overflow-wrap: anywhere; }
+.checkin-assignment-main span { color: #5c7768; font-size: .78rem; line-height: 1.4; }
+.checkin-assignment-tags { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; }
+.checkin-assignment-tags span { border: 1px solid #cbe3d2; border-radius: 999px; padding: 6px 11px; color: #166534; background: #fff; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.checkin-table-wrap table { min-width: 840px; }
+.checkin-table-wrap td { vertical-align: middle; }
+.checkin-table-wrap td input,
+.checkin-table-wrap td select { min-width: 0; }
+.checkin-table-wrap select { width: 100%; min-width: 110px; }
+.checkin-table-wrap td .secondary-button { margin: 0; white-space: nowrap; }
+.checkin-index { color: #748278; font-weight: 800; }
+.checkin-items-count { margin: 10px 0 0; }
+.checkin-evidence-status { flex: 0 0 auto; border-radius: 999px; padding: 6px 12px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.checkin-evidence-status.ok { color: #166534; background: #dcfce7; }
+.checkin-evidence-status.pending { color: #b45309; background: #fef3c7; }
 .checkin-fullwidth { grid-column: 1 / -1; }
 .checkin-evidencias-list { display: grid; gap: 10px; margin-top: 12px; }
-.checkin-evidencia-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 12px; align-items: end; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc; }
-.checkin-file-name { margin: 0; color: #172554; font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
+.checkin-evidencia-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 12px; align-items: end; border: 1px solid #d5e4d8; border-radius: 12px; padding: 12px; background: #f5faf6; }
+.checkin-evidencia-row .secondary-button { margin: 0; }
+.checkin-file-name { margin: 0; color: #24372d; font-size: .86rem; font-weight: 700; overflow-wrap: anywhere; }
 .checkin-min-evidence-hint { margin: 10px 0 0; color: #b45309; font-size: .82rem; font-weight: 700; }
+.checkin-close-grid { grid-template-columns: minmax(0, 1fr); }
 .checkin-signature-box { border: 1px dashed #94a3b8; border-radius: 12px; padding: 14px; background: #fff; }
-.checkin-signature-preview { display: block; min-height: 30px; margin-top: 8px; padding-bottom: 6px; border-bottom: 2px solid #1d4ed8; color: #1d4ed8; font-family: 'Segoe Script', 'Bradley Hand', cursive; font-size: 1.35rem; overflow-wrap: anywhere; }
-.checkin-summary-block { display: grid; gap: 14px; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; background: #fff; }
+.checkin-signature-preview { display: block; min-height: 30px; margin-top: 8px; padding-bottom: 6px; border-bottom: 2px solid #08724f; color: #08724f; font-family: 'Segoe Script', 'Bradley Hand', cursive; font-size: 1.35rem; overflow-wrap: anywhere; }
+.checkin-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid #e3ebe5; padding-top: 18px; }
+.checkin-form-actions p { margin: 0; color: #748278; font-size: .78rem; line-height: 1.5; }
+.checkin-form-actions .primary-button { flex: 0 0 auto; margin: 0; }
+.checkin-search-form { gap: 18px; }
+.checkin-search-actions { display: flex; justify-content: flex-end; }
+.checkin-search-actions .primary-button { margin: 0; }
+.checkin-result { border-top: 1px solid #e3ebe5; padding-top: 20px; }
+.checkin-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.checkin-detail-grid > div { min-width: 0; border: 1px solid #dce8df; border-radius: 9px; padding: 11px 12px; background: #fff; }
+.checkin-detail-label { color: #748278; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.checkin-result-evidence { margin-top: 18px; border: 1px solid #d5e4d8; border-radius: 12px; padding: 15px; background: #f5faf6; }
+.checkin-result-evidence ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.checkin-result-evidence li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #dce8df; border-radius: 8px; margin: 0; padding: 9px 11px; background: #fff; font-size: .82rem; }
+.checkin-result-evidence li span { color: #748278; }
+.checkin-summary-block { display: grid; gap: 14px; border: 1px solid #d4e1d8; border-radius: 15px; margin-top: 34px; padding: 22px; background: #fff; box-shadow: 0 5px 16px #163a280c; }
+.checkin-summary-block .section-heading { align-items: center; margin-bottom: 0; }
+.checkin-summary-block .primary-button { margin: 0; }
 .checkin-summary-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .checkin-summary-actions .primary-button,
 .checkin-summary-actions .secondary-button { margin-top: 0; }
-.checkin-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
-.checkin-detail-grid > div { display: grid; gap: 3px; }
-.checkin-detail-label { color: #64748b; font-size: .76rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .estado-item-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
 .estado-item-badge.estado-bueno { color: #15803d; background: #dcfce7; }
 .estado-item-badge.estado-regular { color: #b45309; background: #fef3c7; }
 .estado-item-badge.estado-malo { color: #b91c1c; background: #fee2e2; }
 .estado-item-badge.estado-no_aplica { color: #475569; background: #e2e8f0; }
 @media (max-width: 900px) {
-  .checkin-item-row { grid-template-columns: 1fr 1fr; }
-  .checkin-detail-grid { grid-template-columns: 1fr; }
+  .checkin-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checkin-form-actions { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 760px) {
+  .checkin-tabs .tab { flex: 0 0 auto; }
+  .checkin-form-card .section-heading,
+  .checkin-consulta-card .section-heading { align-items: flex-start; flex-direction: column; }
+  .checkin-student-lookup { align-items: stretch; flex-direction: column; }
+  .checkin-lookup-button { width: 100%; }
+  .checkin-assignment-card { align-items: flex-start; flex-direction: column; }
+  .checkin-evidencia-row { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .checkin-item-row,
-  .checkin-evidencia-row { grid-template-columns: 1fr; }
+  .checkin-page { padding: 16px 13px 30px; }
+  .checkin-detail-grid { grid-template-columns: 1fr; }
+  .checkin-summary-block .section-heading { align-items: stretch; flex-direction: column; }
+  .checkin-summary-block .primary-button { width: 100%; }
+  .checkin-form-actions .primary-button { width: 100%; }
 }
 @media (max-width: 980px) {
   .application-page { grid-template-columns: minmax(0, 1fr) minmax(470px, .95fr); }
@@ -2132,6 +2248,13 @@ html { scroll-behavior: smooth; }
 .admin-layout .app-shell .secondary-button:hover:not(:disabled) { border-color: #78a98e; background: #e2f1e7; }
 .admin-layout .app-shell .tabs { border-color: #d3e0d7; }
 .admin-layout .app-shell .tab.active { border-color: #08724f; color: #075c45; }
+.admin-layout .app-shell .checkin-tabs .tab.active { border-color: #08724f; color: #fff; background: #08724f; box-shadow: 0 7px 15px #08724f3b; }
+.admin-layout .app-shell.payment-page .tabs { width: 100%; gap: 18px; border: 0; border-radius: 0; margin: 18px 0 20px; padding: 0; background: transparent; box-shadow: none; }
+.admin-layout .app-shell.payment-page .tabs .tab { border: 1px solid #1b2c24; border-radius: 999px; color: #315b47; background: #fff; font-size: .78rem; font-weight: 750; }
+.admin-layout .app-shell.payment-page .tabs .tab.active { border-color: #08724f; color: #fff; background: #08724f; box-shadow: 0 7px 15px #08724f3b; }
+.reports-page .reports-filters { margin-top: 18px; }
+.reports-page .reports-grid { margin-top: 18px; }
+.reports-page .report-card .eyebrow { color: #158055; }
 .admin-layout .app-shell .tab:focus-visible,
 .admin-layout .app-shell .primary-button:focus-visible,
 .admin-layout .app-shell .secondary-button:focus-visible { outline: 3px solid #7caf91; outline-offset: 2px; }
@@ -2493,4 +2616,130 @@ html { scroll-behavior: smooth; }
   .waitlist-panel { padding: 18px 14px; }
   .waitlist-panel .section-heading { align-items: stretch; flex-direction: column; }
   .waitlist-panel .primary-button { width: 100%; }
+}
+
+/* ==========================================================================
+   Cartera / Estado de cuenta — refinamiento visual verde institucional
+   ========================================================================== */
+.admin-requests-page.cartera-page .cartera-hero-banner { margin-top: 0; }
+
+.cartera-page .cartera-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 2px 0 14px;
+}
+.cartera-page .cartera-section-heading .eyebrow { color: #158055; }
+.cartera-page .cartera-section-heading h3 {
+  margin: 5px 0 0;
+  color: #1c3028;
+  font-size: 1.16rem;
+  letter-spacing: -.02em;
+}
+.cartera-corte-label { flex: 0 0 auto; color: #748278; font-size: .75rem; font-weight: 700; }
+
+.cartera-page .admin-request-metrics .metric-danger > strong { color: #b42318; }
+
+.cartera-page .cartera-filters-bar {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.6fr) minmax(190px, .8fr) auto;
+  align-items: end;
+  gap: 14px;
+  border: 1px solid #d4e1d8;
+  border-radius: 15px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  background: #fff;
+  box-shadow: 0 5px 16px #163a280c;
+}
+.cartera-page .cartera-search-field { display: grid; gap: 6px; }
+.cartera-page .cartera-search-field span,
+.cartera-page .cartera-filter-group label span {
+  color: #315b47;
+  font-size: .72rem;
+  font-weight: 750;
+}
+.cartera-page .cartera-search-field input,
+.cartera-page .cartera-filter-group select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c9d9cf;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #24372d;
+  background: #fff;
+  font: inherit;
+}
+.cartera-page .cartera-filter-group { display: grid; gap: 6px; }
+.cartera-page .cartera-filter-group label { display: grid; gap: 6px; }
+.cartera-page .cartera-filters-bar > .secondary-button { min-height: 44px; margin: 0; }
+
+.cartera-page .cartera-table-container {
+  overflow: hidden;
+  border: 1px solid #d4e1d8;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 5px 16px #163a280c;
+}
+.cartera-page .cartera-table-container > .table-wrap { border: 0; border-radius: 0; }
+.cartera-page .cartera-table { min-width: 960px; }
+.cartera-page .cartera-table thead th {
+  border-bottom: 1px solid #d9e6dd;
+  padding: 12px 14px;
+  color: #315343;
+  background: #eef5f0;
+}
+.cartera-page .cartera-table td {
+  border-bottom: 1px solid #edf2ee;
+  padding: 13px 14px;
+}
+.cartera-page .cartera-table tbody tr:last-child td { border-bottom: 0; }
+.cartera-page .cartera-table tbody tr:hover td { background: #f7fbf8; }
+.cartera-page .cartera-table td:nth-child(3),
+.cartera-page .cartera-table td:nth-child(4),
+.cartera-page .cartera-table td:nth-child(5) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.cartera-page .resident-cell { flex-direction: row; align-items: center; gap: 10px; }
+.cartera-page .resident-cell-copy { display: flex; min-width: 0; flex-direction: column; }
+.cartera-page .resident-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  color: #075c45;
+  background: #e2f3e8;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+}
+.cartera-page .table-subinfo { color: #849188; font-size: .7rem; font-weight: 600; }
+.cartera-page .room-badge { border: 1px solid #dbe8df; color: #315343; background: #eef5f0; }
+
+.cartera-page .action-btn-statement { border: 1px solid #b9d1c1; color: #075c45; background: #edf6f0; }
+.cartera-page .action-btn-statement:hover { border-color: #78a98e; background: #e2f1e7; }
+.cartera-page .action-btn-agreement { background: #08724f; }
+.cartera-page .action-btn-agreement:hover { background: #065d41; }
+
+.cartera-page .extracto-individual-box { border: 1px solid #d4e1d8; background: #fbfdfb; }
+.cartera-page .extracto-header-banner { border-color: #e0eae3; }
+.cartera-page .section-subtitle { color: #1c3028; }
+.cartera-page .extracto-metrics-grid { border-color: #d4e1d8; }
+.cartera-page .extracto-metric span { color: #748278; }
+.cartera-page .obligaciones-table th { color: #315343; background: #eef5f0; }
+.cartera-page .obligaciones-table td { border-color: #edf2ee; }
+.cartera-page .extracto-modal-summary { border: 1px solid #dbe8df; background: #f5faf6; }
+.cartera-page .extracto-status-box .estado-mora-badge { box-shadow: 0 2px 8px #163a2814; }
+
+@media (max-width: 1000px) {
+  .cartera-page .cartera-filters-bar { grid-template-columns: 1fr 1fr; }
+  .cartera-page .cartera-filters-bar > .secondary-button { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 640px) {
+  .cartera-page .cartera-filters-bar { grid-template-columns: 1fr; }
+  .cartera-page .cartera-section-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .cartera-page .cartera-table { min-width: 820px; }
 }

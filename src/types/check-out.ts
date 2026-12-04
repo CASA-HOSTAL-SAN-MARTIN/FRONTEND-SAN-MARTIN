@@ -9,6 +9,9 @@ export type ElementoInventario = {
 export type CheckInResumen = {
   id: string;
   estudianteId?: string;
+  estudianteNombre?: string | null;
+  estudianteDocumento?: string | null;
+  estudiantePrograma?: string | null;
   habitacionId?: string;
   habitacion?: string;
   fechaIngreso?: string;
@@ -62,6 +65,8 @@ export type CheckOut = {
   id: string;
   checkInId?: string;
   estudianteId?: string;
+  estudianteNombre?: string | null;
+  estudianteDocumento?: string | null;
   habitacionId?: string;
   fechaSalida?: string;
   observaciones?: string | null;

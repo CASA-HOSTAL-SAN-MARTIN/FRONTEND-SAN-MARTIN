@@ -155,16 +155,56 @@ export function InformesPage() {
     [filters],
   );
 
+  const reportCounts = useMemo(
+    () => reportDefinitions.map(({ key, title }) => {
+      const report = reports[key];
+      return {
+        key,
+        title,
+        loading: report.loading,
+        error: Boolean(report.error),
+        count: toRows(report.data).length,
+      };
+    }),
+    [reports],
+  );
+
+  const totalRows = reportCounts.reduce((total, report) => total + report.count, 0);
+
   function updateFilter(field: keyof Filters, value: string) {
     setFilters((current) => ({ ...current, [field]: value }));
   }
 
   return (
-    <main className="app-shell reports-page">
-      <section className="hero">
-        <p className="eyebrow">Indicadores institucionales</p>
-        <h2>Informes y seguimiento</h2>
-        <p>Consulta los datos de ocupación, pagos, convivencia y mantenimiento disponibles en el sistema.</p>
+    <main className="app-shell admin-requests-page reports-page">
+      <section className="admin-requests-hero">
+        <div>
+          <p className="admin-requests-kicker"><span aria-hidden="true" /> INDICADORES INSTITUCIONALES</p>
+          <h2>Informes y seguimiento</h2>
+          <p>Consulta los datos de ocupación, pagos, convivencia y mantenimiento disponibles en el sistema.</p>
+        </div>
+        <div className="admin-requests-total">
+          <span>Registros consolidados</span>
+          <strong>{Object.values(reports).some((report) => report.loading) ? '—' : totalRows}</strong>
+          <button
+            className="admin-requests-refresh"
+            disabled={Object.values(reports).some((report) => report.loading)}
+            onClick={() => void loadReports()}
+            type="button"
+          >
+            {Object.values(reports).some((report) => report.loading) ? 'Actualizando…' : '↻ Actualizar informes'}
+          </button>
+        </div>
+      </section>
+
+      <section className="admin-request-metrics" aria-label="Resumen de informes">
+        {reportCounts.map((report) => (
+          <article key={report.key}>
+            <span>{report.title}</span>
+            <strong>{report.loading ? '—' : report.error ? 'Error' : report.count}</strong>
+            <small>{report.error ? 'No fue posible cargar' : 'Registros en el informe'}</small>
+          </article>
+        ))}
       </section>
 
       <section className="card reports-filters" aria-label="Filtros de informes">

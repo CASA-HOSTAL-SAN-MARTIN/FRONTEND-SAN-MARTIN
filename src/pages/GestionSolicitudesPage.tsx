@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { getSolicitudes, retireSolicitud, updateSolicitudEstado } from '../api/client';
+import { deleteSolicitud, getSolicitudes, retireSolicitud, updateSolicitudEstado } from '../api/client';
+import { useAuth } from '../auth/useAuth';
 import type { Solicitud, SolicitudEstado } from '../types';
 
 const estadoLabels: Record<SolicitudEstado, string> = {
@@ -27,10 +28,12 @@ function getRequestError(error: unknown): string {
     if (typeof message === 'string') return message;
     if (!error.response) return 'No fue posible conectar con el servidor.';
   }
-  return 'No se pudo dar de baja la solicitud. Inténtalo nuevamente.';
+  return 'No se pudo procesar la solicitud. Inténtalo nuevamente.';
 }
 
 export function GestionSolicitudesPage() {
+  const { user } = useAuth();
+  const canDeletePermanently = user?.roles.includes('ADMIN_SISTEMA') ?? false;
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState('');
@@ -123,6 +126,27 @@ export function GestionSolicitudesPage() {
       setRetirementReason('');
       setExpandedSolicitudId(null);
       setNotice(`Solicitud de ${solicitud.nombres} ${solicitud.apellidos} dada de baja. Se conservó su historial.`);
+    } catch (requestError) {
+      setError(getRequestError(requestError));
+    } finally {
+      setUpdatingId('');
+    }
+  }
+
+  async function permanentlyDeleteApplication(solicitud: Solicitud) {
+    const confirmed = window.confirm(
+      `¿Eliminar permanentemente la solicitud de ${solicitud.nombres} ${solicitud.apellidos}? Esta acción no se puede deshacer. Si existe historial de alojamiento o pagos, el servidor bloqueará la eliminación.`,
+    );
+    if (!confirmed) return;
+
+    setUpdatingId(solicitud.id);
+    setError('');
+    setNotice('');
+    try {
+      await deleteSolicitud(solicitud.id);
+      setSolicitudes((current) => current.filter((item) => item.id !== solicitud.id));
+      setExpandedSolicitudId(null);
+      setNotice('La solicitud y los datos de acceso vinculados se eliminaron permanentemente.');
     } catch (requestError) {
       setError(getRequestError(requestError));
     } finally {
@@ -260,6 +284,17 @@ export function GestionSolicitudesPage() {
                         type="button"
                       >
                         Dar de baja
+                      </button>
+                    )}
+                    {canDeletePermanently && ['aprobada', 'rechazada', 'cancelada'].includes(solicitud.estado) && (
+                      <button
+                        aria-label={`Eliminar permanentemente solicitud de ${solicitud.nombres} ${solicitud.apellidos}`}
+                        className="retirement-trigger"
+                        disabled={updatingId === solicitud.id}
+                        onClick={() => void permanentlyDeleteApplication(solicitud)}
+                        type="button"
+                      >
+                        {updatingId === solicitud.id ? 'Eliminando…' : 'Eliminar permanentemente'}
                       </button>
                     )}
                     {!['pendiente', 'en_revision'].includes(solicitud.estado) && <span className="admin-request-finished">Proceso actualizado</span>}
